@@ -1,0 +1,25 @@
+# Example terraform.tfvars file
+# Copy this file to terraform.tfvars and modify the values as needed
+
+location                         = "East US"
+resource_group_name              = "rg-storage-demo"
+storage_account_tier             = "Standard"
+storage_account_replication_type = "LRS"
+
+# Optional: DNS Zone Configuration
+# Uncomment and configure if you want to manage a DNS zone
+# dns_zone_name   = "example.com"
+# dns_www_target  = "username.github.io"
+
+# Optional: custom HTML templates used by the Worker
+# worker_bad_request_html_file    = "www/bad-request.html"
+# worker_forbidden_html_file      = "www/forbidden.html"
+# worker_missing_config_html_file = "www/missing-config.html"
+# worker_origin_fallback_html_file = "www/origin-fallback.html"
+# worker_internal_error_html_file = "www/internal-error.html"
+
+tags = {
+  Environment = "Development"
+  ManagedBy   = "Terraform"
+  Project     = "DevOps Demo"
+}
