@@ -1,0 +1,234 @@
+---
+interface Props {
+  projectId: 'agape' | 'swisswear' | 'devops';
+}
+
+const { projectId } = Astro.props;
+---
+
+<div class="plate-canvas">
+  {
+    projectId === 'agape' && (
+      <svg viewBox="0 0 680 510" fill="none" class="plate-svg" aria-hidden="true">
+        <defs>
+          <pattern id="g-agape" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.75" fill="rgba(242,240,235,0.09)" />
+          </pattern>
+        </defs>
+        <rect width="680" height="510" fill="url(#g-agape)" />
+
+        <!-- Top runtime header -->
+        <rect x="60" y="54" width="560" height="72" fill="#13151a" stroke="#e08a4b" stroke-opacity="0.7" />
+        <rect x="60" y="54" width="3" height="72" fill="#e08a4b" />
+        <text x="86" y="84" class="p-title p-accent">AGAPE.JS // NATIVE ESM RUNTIME</text>
+        <text x="86" y="106" class="p-sub">Zero-overhead dispatch · Explicit module boundaries</text>
+        <text x="596" y="95" text-anchor="end" class="p-metric">ESM · TS</text>
+
+        <!-- Clean isolated dispatch lines -->
+        <path d="M160 126V190M340 126V190M520 126V190" stroke="rgba(242,240,235,0.22)" stroke-width="1.4" />
+        <path d="M160 126V190M340 126V190M520 126V190" class="p-pulse" />
+
+        <!-- 3 strictly isolated modules -->
+        <rect x="60" y="190" width="172" height="154" fill="#111318" stroke="rgba(242,240,235,0.2)" />
+        <text x="80" y="224" class="p-mod">auth.mod</text>
+        <text x="80" y="248" class="p-sub">Session · RBAC</text>
+        <line x1="80" y1="272" x2="212" y2="272" stroke="rgba(242,240,235,0.1)" />
+        <text x="80" y="298" class="p-tag">ISOLATED SCOPE</text>
+        <text x="80" y="320" class="p-tag">0 SHARED STATE</text>
+
+        <rect x="254" y="190" width="172" height="154" fill="#151820" stroke="#e08a4b" stroke-opacity="0.65" />
+        <text x="274" y="224" class="p-mod p-accent">core.mod</text>
+        <text x="274" y="248" class="p-sub">Typed Contracts</text>
+        <line x1="274" y1="272" x2="406" y2="272" stroke="rgba(224,138,75,0.3)" />
+        <text x="274" y="298" class="p-tag">STRICT EXPORTS</text>
+        <text x="274" y="320" class="p-tag">FAST BOOT</text>
+
+        <rect x="448" y="190" width="172" height="154" fill="#111318" stroke="rgba(242,240,235,0.2)" />
+        <text x="468" y="224" class="p-mod">events.mod</text>
+        <text x="468" y="248" class="p-sub">Async Pipelines</text>
+        <line x1="468" y1="272" x2="600" y2="272" stroke="rgba(242,240,235,0.1)" />
+        <text x="468" y="298" class="p-tag">DECOUPLED BUS</text>
+        <text x="468" y="320" class="p-tag">TREE-SHAKABLE</text>
+
+        <!-- Explicit contract bar -->
+        <rect x="60" y="388" width="560" height="62" fill="#0d0f13" stroke="rgba(242,240,235,0.14)" />
+        <text x="86" y="424" class="p-code">defineModule(&#123; name: 'core', isolate: true, contracts: [Schema] &#125;)</text>
+      </svg>
+    )
+  }
+
+  {
+    projectId === 'swisswear' && (
+      <svg viewBox="0 0 680 510" fill="none" class="plate-svg" aria-hidden="true">
+        <defs>
+          <pattern id="g-swiss" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.75" fill="rgba(242,240,235,0.09)" />
+          </pattern>
+        </defs>
+        <rect width="680" height="510" fill="url(#g-swiss)" />
+
+        <!-- Concentric Clean Architecture Rings -->
+        <circle cx="340" cy="250" r="196" fill="#101217" stroke="rgba(242,240,235,0.16)" stroke-dasharray="5 5" />
+        <circle cx="340" cy="250" r="144" fill="#13161d" stroke="rgba(242,240,235,0.28)" />
+        <circle cx="340" cy="250" r="92" fill="#171a22" stroke="#e08a4b" stroke-opacity="0.55" stroke-width="1.3" />
+        <circle cx="340" cy="250" r="46" fill="rgba(224,138,75,0.15)" stroke="#e08a4b" stroke-width="1.8" />
+
+        <!-- Layer labels -->
+        <text x="340" y="246" text-anchor="middle" class="p-title p-accent">DOMAIN</text>
+        <text x="340" y="264" text-anchor="middle" class="p-tag">PURE C#</text>
+
+        <text x="340" y="182" text-anchor="middle" class="p-mod">APPLICATION</text>
+        <text x="340" y="132" text-anchor="middle" class="p-sub">INFRASTRUCTURE · EF CORE</text>
+        <text x="340" y="80" text-anchor="middle" class="p-tag">BLAZOR SERVER · AZURE CLOUD</text>
+
+        <!-- Inward Dependency Inversion arrows -->
+        <path d="M126 250H282" stroke="#e08a4b" stroke-width="1.5" />
+        <polygon points="286,250 276,245 276,255" fill="#e08a4b" />
+
+        <path d="M554 250H398" stroke="#e08a4b" stroke-width="1.5" />
+        <polygon points="394,250 404,245 404,255" fill="#e08a4b" />
+
+        <text x="340" y="474" text-anchor="middle" class="p-tag">DEPENDENCY RULE // ALL DEPENDENCIES POINT INWARD (.NET 10)</text>
+      </svg>
+    )
+  }
+
+  {
+    projectId === 'devops' && (
+      <svg viewBox="0 0 680 510" fill="none" class="plate-svg" aria-hidden="true">
+        <defs>
+          <pattern id="g-devops" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.75" fill="rgba(242,240,235,0.09)" />
+          </pattern>
+        </defs>
+        <rect width="680" height="510" fill="url(#g-devops)" />
+
+        <!-- Declarative Source -> Plan -> Apply -->
+        <rect x="60" y="62" width="240" height="82" fill="#14171e" stroke="#e08a4b" stroke-opacity="0.7" />
+        <rect x="60" y="62" width="3" height="82" fill="#e08a4b" />
+        <text x="84" y="96" class="p-title p-accent">GIT + TERRAFORM HCL</text>
+        <text x="84" y="120" class="p-sub">Versioned infrastructure state</text>
+
+        <path d="M300 103H376" stroke="#e08a4b" stroke-width="1.5" />
+        <polygon points="380,103 370,98 370,108" fill="#e08a4b" />
+
+        <rect x="380" y="62" width="240" height="82" fill="#12141a" stroke="rgba(242,240,235,0.22)" />
+        <text x="404" y="96" class="p-title">ZERO-DRIFT PIPELINE</text>
+        <text x="404" y="120" class="p-sub">Automated plan · policy · apply</text>
+
+        <!-- Fan-out to cloud targets -->
+        <path d="M500 144V198H146V236M340 198V236M534 198V236" stroke="rgba(242,240,235,0.22)" stroke-width="1.4" />
+        <path d="M500 144V198H146V236" class="p-pulse" />
+        <path d="M500 144V198H534V236" class="p-pulse" />
+
+        <rect x="60" y="236" width="172" height="122" fill="#111318" stroke="rgba(242,240,235,0.2)" />
+        <text x="80" y="272" class="p-mod">Azure Cloud</text>
+        <text x="80" y="296" class="p-sub">Compute · VNet</text>
+        <text x="80" y="332" class="p-tag">REPRODUCIBLE</text>
+
+        <rect x="254" y="236" width="172" height="122" fill="#111318" stroke="rgba(242,240,235,0.2)" />
+        <text x="274" y="272" class="p-mod">Cloudflare</text>
+        <text x="274" y="296" class="p-sub">DNS · WAF · Edge</text>
+        <text x="274" y="332" class="p-tag">ZERO-TRUST</text>
+
+        <rect x="448" y="236" width="172" height="122" fill="#151820" stroke="#e08a4b" stroke-opacity="0.6" />
+        <text x="468" y="272" class="p-mod p-accent">Observability</text>
+        <text x="468" y="296" class="p-sub">Metrics · Alerts</text>
+        <text x="468" y="332" class="p-tag">SELF-HOSTED</text>
+
+        <!-- Live telemetry pulse bar -->
+        <rect x="60" y="394" width="560" height="58" fill="#0d0f13" stroke="rgba(242,240,235,0.14)" />
+        <path
+          d="M86 423 H180 L194 409 L208 437 L222 423 H340 L354 412 L368 434 L382 423 H594"
+          stroke="#e08a4b"
+          stroke-width="1.6"
+          fill="none"
+        />
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  .plate-canvas {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(224, 138, 75, 0.09), transparent 62%),
+      var(--bg-deep);
+  }
+
+  .plate-svg {
+    width: 100%;
+    height: 100%;
+    max-width: 720px;
+    padding: 1.5rem;
+  }
+
+  .p-title {
+    font-family: var(--font);
+    font-size: 13.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    fill: #f2f0eb;
+  }
+
+  .p-mod {
+    font-family: var(--font);
+    font-size: 16px;
+    font-weight: 700;
+    fill: #f2f0eb;
+  }
+
+  .p-accent {
+    fill: #e08a4b;
+  }
+
+  .p-sub {
+    font-family: var(--font);
+    font-size: 12px;
+    fill: #9b9da3;
+  }
+
+  .p-tag {
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    fill: #8b8d94;
+  }
+
+  .p-metric {
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    fill: #e08a4b;
+  }
+
+  .p-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    fill: #d4d3ce;
+  }
+
+  .p-pulse {
+    stroke: #e08a4b;
+    stroke-width: 2;
+    stroke-dasharray: 14 42;
+    animation: p-flow 2.8s linear infinite;
+  }
+
+  @keyframes p-flow {
+    from { stroke-dashoffset: 56; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .p-pulse {
+      animation: none;
+    }
+  }
+</style>
