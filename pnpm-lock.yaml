@@ -11,9 +11,6 @@ importers:
       '@fontsource-variable/bricolage-grotesque':
         specifier: ^5.3.2
         version: 5.3.2
-      '@fontsource-variable/jetbrains-mono':
-        specifier: ^5.2.8
-        version: 5.2.8
       '@fontsource/instrument-serif':
         specifier: ^5.3.1
         version: 5.3.1
@@ -216,9 +213,6 @@ packages:
 
   '@fontsource-variable/bricolage-grotesque@5.3.2':
     resolution: {integrity: sha512-Q4zdPkiFwxUc4xSvYU5fUrmBErcyiB/Il1ovE91Esz5GG/IzVHRK5GJsYmc/TINqlWnoM8UVqJkpjP7x2awYIQ==}
-
-  '@fontsource-variable/jetbrains-mono@5.2.8':
-    resolution: {integrity: sha512-WBA9elru6Jdp5df2mES55wuOO0WIrn3kpXnI4+W2ek5u3ZgLS9XS4gmIlcQhiZOWEKl95meYdvK7xI+ETLCq/Q==}
 
   '@fontsource/instrument-serif@5.3.1':
     resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
@@ -1748,8 +1742,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/bricolage-grotesque@5.3.2': {}
-
-  '@fontsource-variable/jetbrains-mono@5.2.8': {}
 
   '@fontsource/instrument-serif@5.3.1': {}
 
