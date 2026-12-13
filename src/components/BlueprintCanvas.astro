@@ -1,0 +1,633 @@
+---
+import type { T } from '../i18n';
+
+interface Props {
+  t: T;
+}
+
+const { t } = Astro.props;
+const schematic = t.hero.schematic;
+const defaultPreset = schematic.presets[0];
+const defaultNode = defaultPreset.nodes[1]; // Highlight Agent Orchestrator by default!
+---
+
+<div
+  class="blueprint-plate"
+  data-blueprint-root
+  data-presets={JSON.stringify(schematic.presets)}
+>
+  <!-- Top Technical Header Bar -->
+  <div class="bp-bar">
+    <div class="bp-bar-left mono">
+      <span class="bp-led" aria-hidden="true"></span>
+      <span>{schematic.title}</span>
+    </div>
+    <div class="bp-coords mono" data-bp-coords>X: 0240 · Y: 0160</div>
+  </div>
+
+  <!-- Preset Switcher Tabs -->
+  <div class="bp-tabs" role="tablist" aria-label="Architecture Blueprint Presets">
+    {
+      schematic.presets.map((preset, idx) => (
+        <button
+          type="button"
+          role="tab"
+          class={`bp-tab mono ${idx === 0 ? 'is-active' : ''}`}
+          aria-selected={idx === 0 ? 'true' : 'false'}
+          data-bp-preset={preset.id}
+        >
+          <span class="bp-tab-code">{preset.code}</span>
+          <span class="bp-tab-name">{preset.name}</span>
+        </button>
+      ))
+    }
+  </div>
+
+  <!-- Interactive Drafting Canvas -->
+  <div class="bp-stage" data-bp-stage>
+    <div class="bp-meta-strip mono">
+      <span data-bp-subtitle>{defaultPreset.subtitle}</span>
+      <span class="bp-telemetry">
+        <span data-bp-latency>{defaultPreset.latency}</span>
+        <span class="bp-sep">/</span>
+        <span data-bp-sla>{defaultPreset.sla}</span>
+      </span>
+    </div>
+
+    <!-- Crisp Architectural Flow Diagram + Clickable Nodes -->
+    <div class="bp-diagram">
+      <svg
+        class="bp-bus-svg"
+        viewBox="0 0 600 220"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="bp-flow-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#5c96ff" stop-opacity="0.2" />
+            <stop offset="50%" stop-color="#5c96ff" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="#ff6e4e" stop-opacity="0.9" />
+          </linearGradient>
+        </defs>
+        <!-- Orthogonal bus conduits connecting 4 nodes (2x2 architectural layout) -->
+        <path class="bus-base" d="M 145 55 L 455 55" />
+        <path class="bus-flow" d="M 145 55 L 455 55" />
+
+        <path class="bus-base" d="M 455 55 L 455 110 L 145 110 L 145 165" />
+        <path class="bus-flow bus-flow-delay-1" d="M 455 55 L 455 110 L 145 110 L 145 165" />
+
+        <path class="bus-base" d="M 145 165 L 455 165" />
+        <path class="bus-flow bus-flow-delay-2" d="M 145 165 L 455 165" />
+
+        <!-- Return telemetry feedback rail -->
+        <path class="bus-feedback" d="M 455 165 L 555 165 L 555 55 L 455 55" />
+      </svg>
+
+      <div class="bp-node-grid" role="group" aria-label="Architecture Nodes">
+        {
+          defaultPreset.nodes.map((node, i) => (
+            <button
+              type="button"
+              class={`bp-node ${i === 1 ? 'is-selected' : ''}`}
+              data-bp-node={node.id}
+              aria-pressed={i === 1 ? 'true' : 'false'}
+            >
+              <span class="bp-node-top mono">
+                <span class="bp-node-code">{node.code}</span>
+                <span class="bp-node-dot" aria-hidden="true"></span>
+              </span>
+              <span class="bp-node-label" data-node-label>{node.label}</span>
+              <span class="bp-node-layer mono" data-node-layer>{node.layer}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+
+    <!-- Live Node Spec Inspector -->
+    <div class="bp-inspector" aria-live="polite">
+      <div class="bp-inspector-head mono">
+        <span class="bp-spec-tag">{schematic.specLabel}</span>
+        <span class="bp-selected-code" data-spec-code>{defaultNode.code} // {defaultNode.layer}</span>
+      </div>
+
+      <h2 class="bp-inspector-title" data-spec-title>{defaultNode.label}</h2>
+      <p class="bp-inspector-summary" data-spec-summary>{defaultNode.summary}</p>
+
+      <div class="bp-invariant">
+        <span class="bp-invariant-label mono">{schematic.guaranteeLabel}:</span>
+        <span class="bp-invariant-text" data-spec-guarantee>{defaultNode.guarantee}</span>
+      </div>
+
+      <div class="bp-inspector-foot">
+        <span class="mono bp-stack-label">{schematic.stackLabel}</span>
+        <div class="bp-stack-pills" data-spec-stack>
+          {defaultNode.stack.map((item) => <span class="bp-pill mono">{item}</span>)}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  interface NodeData {
+    id: string;
+    code: string;
+    label: string;
+    layer: string;
+    summary: string;
+    guarantee: string;
+    stack: string[];
+  }
+  interface PresetData {
+    id: string;
+    code: string;
+    name: string;
+    subtitle: string;
+    latency: string;
+    sla: string;
+    nodes: NodeData[];
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-blueprint-root]').forEach((root) => {
+    const raw = root.dataset.presets;
+    if (!raw) return;
+
+    let presets: PresetData[] = [];
+    try {
+      presets = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    let activePreset = presets[0];
+    let activeNodeId = activePreset.nodes[1]?.id || activePreset.nodes[0]?.id;
+
+    const tabBtns = root.querySelectorAll<HTMLButtonElement>('[data-bp-preset]');
+    const nodeBtns = root.querySelectorAll<HTMLButtonElement>('[data-bp-node]');
+    const stage = root.querySelector<HTMLElement>('[data-bp-stage]');
+    const coordsEl = root.querySelector<HTMLElement>('[data-bp-coords]');
+
+    const subtitleEl = root.querySelector<HTMLElement>('[data-bp-subtitle]');
+    const latencyEl = root.querySelector<HTMLElement>('[data-bp-latency]');
+    const slaEl = root.querySelector<HTMLElement>('[data-bp-sla]');
+
+    const specCode = root.querySelector<HTMLElement>('[data-spec-code]');
+    const specTitle = root.querySelector<HTMLElement>('[data-spec-title]');
+    const specSummary = root.querySelector<HTMLElement>('[data-spec-summary]');
+    const specGuarantee = root.querySelector<HTMLElement>('[data-spec-guarantee]');
+    const specStack = root.querySelector<HTMLElement>('[data-spec-stack]');
+
+    const render = () => {
+      if (subtitleEl) subtitleEl.textContent = activePreset.subtitle;
+      if (latencyEl) latencyEl.textContent = activePreset.latency;
+      if (slaEl) slaEl.textContent = activePreset.sla;
+
+      tabBtns.forEach((btn) => {
+        const match = btn.dataset.bpPreset === activePreset.id;
+        btn.classList.toggle('is-active', match);
+        btn.setAttribute('aria-selected', String(match));
+      });
+
+      nodeBtns.forEach((btn, idx) => {
+        const node = activePreset.nodes[idx];
+        if (!node) return;
+        btn.dataset.bpNode = node.id;
+        const selected = node.id === activeNodeId;
+        btn.classList.toggle('is-selected', selected);
+        btn.setAttribute('aria-pressed', String(selected));
+        const labelEl = btn.querySelector<HTMLElement>('[data-node-label]');
+        const layerEl = btn.querySelector<HTMLElement>('[data-node-layer]');
+        if (labelEl) labelEl.textContent = node.label;
+        if (layerEl) layerEl.textContent = node.layer;
+      });
+
+      const current =
+        activePreset.nodes.find((n) => n.id === activeNodeId) || activePreset.nodes[0];
+      if (!current) return;
+
+      if (specCode) specCode.textContent = `${current.code} // ${current.layer}`;
+      if (specTitle) specTitle.textContent = current.label;
+      if (specSummary) specSummary.textContent = current.summary;
+      if (specGuarantee) specGuarantee.textContent = current.guarantee;
+      if (specStack) {
+        specStack.replaceChildren(
+          ...current.stack.map((tech) => {
+            const span = document.createElement('span');
+            span.className = 'bp-pill mono';
+            span.textContent = tech;
+            return span;
+          })
+        );
+      }
+    };
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = presets.find((p) => p.id === btn.dataset.bpPreset);
+        if (!next) return;
+        activePreset = next;
+        activeNodeId = next.nodes[1]?.id || next.nodes[0]?.id;
+        render();
+      });
+    });
+
+    nodeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!btn.dataset.bpNode) return;
+        activeNodeId = btn.dataset.bpNode;
+        render();
+      });
+    });
+
+    if (stage && coordsEl) {
+      stage.addEventListener('pointermove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        const x = Math.max(0, Math.round(e.clientX - rect.left));
+        const y = Math.max(0, Math.round(e.clientY - rect.top));
+        coordsEl.textContent = `X: ${String(x).padStart(4, '0')} · Y: ${String(y).padStart(4, '0')}`;
+      });
+    }
+  });
+</script>
+
+<style>
+  .blueprint-plate {
+    position: relative;
+    background: var(--blueprint-bg);
+    color: var(--blueprint-ink);
+    border: 1px solid var(--blueprint-line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: 0 24px 60px -28px rgba(8, 16, 36, 0.42);
+  }
+
+  .blueprint-plate::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(92, 150, 255, 0.08) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(92, 150, 255, 0.08) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .bp-bar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    padding: 0.72rem 1rem;
+    background: rgba(6, 12, 24, 0.72);
+    border-bottom: 1px solid var(--blueprint-line);
+    font-size: 0.65rem;
+    color: var(--blueprint-muted);
+  }
+
+  .bp-bar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.64rem;
+    color: var(--blueprint-ink);
+  }
+
+  .bp-led {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--blueprint-signal);
+    box-shadow: 0 0 10px var(--blueprint-signal);
+  }
+
+  .bp-coords {
+    font-size: 0.64rem;
+    color: var(--blueprint-accent);
+    white-space: nowrap;
+  }
+
+  .bp-tabs {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-bottom: 1px solid var(--blueprint-line);
+    background: rgba(11, 20, 38, 0.65);
+  }
+
+  .bp-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding: 0.7rem 0.85rem;
+    text-align: left;
+    border-right: 1px solid var(--blueprint-line);
+    color: var(--blueprint-muted);
+    transition:
+      background-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .bp-tab:last-child {
+    border-right: none;
+  }
+
+  .bp-tab:hover {
+    background: rgba(92, 150, 255, 0.1);
+    color: var(--blueprint-ink);
+  }
+
+  .bp-tab.is-active {
+    background: rgba(92, 150, 255, 0.18);
+    color: var(--blueprint-ink);
+    box-shadow: inset 0 -2px 0 var(--blueprint-accent);
+  }
+
+  .bp-tab-code {
+    font-size: 0.6rem;
+    color: var(--blueprint-accent);
+  }
+
+  .bp-tab-name {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    line-height: 1.2;
+  }
+
+  .bp-stage {
+    position: relative;
+    z-index: 2;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .bp-meta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    font-size: 0.64rem;
+    color: var(--blueprint-muted);
+    padding-bottom: 0.6rem;
+    border-bottom: 1px dashed rgba(114, 162, 255, 0.24);
+  }
+
+  .bp-telemetry {
+    color: #9ec0ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .bp-sep {
+    color: rgba(114, 162, 255, 0.45);
+  }
+
+  .bp-diagram {
+    position: relative;
+    padding: 0.35rem 0;
+  }
+
+  .bp-bus-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .bus-base {
+    fill: none;
+    stroke: rgba(92, 150, 255, 0.42);
+    stroke-width: 1.75;
+  }
+
+  .bus-flow {
+    fill: none;
+    stroke: url(#bp-flow-grad);
+    stroke-width: 2.6;
+    stroke-dasharray: 12 16;
+    animation: bp-packet 3.2s linear infinite;
+  }
+
+  .bus-flow-delay-1 {
+    animation-delay: -1.2s;
+  }
+
+  .bus-flow-delay-2 {
+    animation-delay: -2.4s;
+  }
+
+  .bus-feedback {
+    fill: none;
+    stroke: rgba(255, 110, 78, 0.34);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 6;
+  }
+
+  @keyframes bp-packet {
+    from {
+      stroke-dashoffset: 56;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .bp-node-grid {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem 1rem;
+  }
+
+  .bp-node {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding: 0.85rem 0.9rem;
+    text-align: left;
+    background: rgba(13, 24, 46, 0.92);
+    border: 1px solid rgba(114, 162, 255, 0.28);
+    border-radius: var(--radius-sm);
+    color: var(--blueprint-ink);
+    transition:
+      border-color 0.22s var(--ease),
+      background-color 0.22s var(--ease),
+      transform 0.22s var(--ease),
+      box-shadow 0.22s var(--ease);
+  }
+
+  .bp-node:hover {
+    border-color: var(--blueprint-accent);
+    transform: translateY(-2px);
+  }
+
+  .bp-node.is-selected {
+    background: rgba(27, 77, 255, 0.24);
+    border-color: var(--blueprint-accent);
+    box-shadow: 0 0 0 1px rgba(92, 150, 255, 0.45), 0 10px 24px -12px rgba(27, 77, 255, 0.7);
+  }
+
+  .bp-node-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.62rem;
+    color: var(--blueprint-accent);
+  }
+
+  .bp-node-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(114, 162, 255, 0.35);
+    transition: background-color 0.2s var(--ease);
+  }
+
+  .bp-node.is-selected .bp-node-dot {
+    background: var(--blueprint-signal);
+    box-shadow: 0 0 8px var(--blueprint-signal);
+  }
+
+  .bp-node-label {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.2;
+  }
+
+  .bp-node-layer {
+    font-size: 0.6rem;
+    color: var(--blueprint-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .bp-inspector {
+    background: rgba(7, 13, 25, 0.85);
+    border: 1px solid rgba(114, 162, 255, 0.25);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .bp-inspector-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.62rem;
+  }
+
+  .bp-spec-tag {
+    color: var(--blueprint-signal);
+  }
+
+  .bp-selected-code {
+    color: var(--blueprint-accent);
+  }
+
+  .bp-inspector-title {
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+
+  .bp-inspector-summary {
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: #c2d2ee;
+  }
+
+  .bp-invariant {
+    padding: 0.6rem 0.72rem;
+    background: rgba(92, 150, 255, 0.09);
+    border-left: 2px solid var(--blueprint-accent);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #e4edff;
+  }
+
+  .bp-invariant-label {
+    font-size: 0.62rem;
+    color: var(--blueprint-accent);
+    margin-right: 0.4rem;
+  }
+
+  .bp-inspector-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-top: 0.45rem;
+    border-top: 1px solid rgba(114, 162, 255, 0.16);
+  }
+
+  .bp-stack-label {
+    font-size: 0.6rem;
+    color: var(--blueprint-muted);
+  }
+
+  .bp-stack-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .bp-inspector-foot :global(.bp-pill) {
+    font-size: 0.62rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid rgba(114, 162, 255, 0.3);
+    background: rgba(92, 150, 255, 0.1);
+    color: #dbe8ff;
+    border-radius: 2px;
+  }
+
+  @media (max-width: 560px) {
+    .bp-coords {
+      display: none;
+    }
+    .bp-tabs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bp-tab {
+      border-right: none;
+      border-bottom: 1px solid var(--blueprint-line);
+    }
+    .bp-tab:last-child {
+      border-bottom: none;
+    }
+    .bp-node-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.65rem;
+    }
+    .bp-bus-svg {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bus-flow {
+      animation: none;
+    }
+  }
+</style>

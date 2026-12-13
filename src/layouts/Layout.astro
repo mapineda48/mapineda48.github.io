@@ -1,54 +1,200 @@
 ---
-import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
 
 interface Props {
-  lang: string;
+  lang: 'en' | 'es';
   title: string;
   description: string;
 }
 
 const { lang, title, description } = Astro.props;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Miguel Angel Pineda',
+  alternateName: 'mapineda48',
+  jobTitle:
+    lang === 'es'
+      ? 'Arquitecto de Soluciones & Sistemas IA'
+      : 'Principal AI & Solutions Architect',
+  url: 'https://www.mapineda48.com',
+  email: 'mailto:mapineda48@gmail.com',
+  sameAs: [
+    'https://github.com/mapineda48',
+    'https://linkedin.com/in/mapineda48',
+    'https://twitter.com/mapineda48',
+  ],
+  address: {
+    '@type': 'PostalAddress',
+    addressCountry: 'CO',
+  },
+};
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-theme="vellum">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="author" content="Miguel Angel Pineda Vega" />
-    <meta name="theme-color" content="#050505" />
+    <meta name="theme-color" content="#F4F1EA" id="theme-color-meta" />
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
-
     <title>{title}</title>
+
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+    <!-- Prevent theme flash before first paint -->
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('mapineda48-theme');
+          const theme = saved === 'blueprint' || saved === 'vellum' ? saved : 'vellum';
+          document.documentElement.dataset.theme = theme;
+          const meta = document.getElementById('theme-color-meta');
+          if (meta) {
+            meta.setAttribute('content', theme === 'blueprint' ? '#0A1120' : '#F4F1EA');
+          }
+        } catch {}
+      })();
+    </script>
   </head>
   <body>
+    <a class="skip-link" href="#main-content">
+      {lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}
+    </a>
+
     <slot />
 
     <script>
-      // Reveal-on-scroll: the only JavaScript on the site.
       document.documentElement.classList.add('js');
-      const els = document.querySelectorAll('[data-reveal]');
-      const io = new IntersectionObserver(
-        (entries) => {
-          for (const e of entries) {
-            if (e.isIntersecting) {
-              e.target.classList.add('in');
-              io.unobserve(e.target);
-            }
+
+      // Reveal on scroll (generous margin so deep-links and fast scrolls never flash blank)
+      const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+      const revealVisibleNow = () => {
+        const vh = window.innerHeight || 900;
+        for (const el of revealEls) {
+          if (el.classList.contains('in')) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= vh + 120) {
+            el.classList.add('in');
           }
-        },
-        { threshold: 0.15 }
-      );
-      els.forEach((el) => io.observe(el));
+        }
+      };
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('in');
+                io.unobserve(entry.target);
+              }
+            }
+          },
+          { threshold: 0.01, rootMargin: '120px 0px 120px 0px' }
+        );
+        revealEls.forEach((el) => io.observe(el));
+        revealVisibleNow();
+        window.addEventListener('hashchange', () => window.setTimeout(revealVisibleNow, 50));
+      } else {
+        revealEls.forEach((el) => el.classList.add('in'));
+      }
+
+      // Theme toggle handler (syncs all buttons + meta theme-color)
+      const applyTheme = (theme: 'vellum' | 'blueprint') => {
+        document.documentElement.dataset.theme = theme;
+        try {
+          localStorage.setItem('mapineda48-theme', theme);
+        } catch {}
+        const meta = document.getElementById('theme-color-meta');
+        if (meta) {
+          meta.setAttribute('content', theme === 'blueprint' ? '#0A1120' : '#F4F1EA');
+        }
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(theme === 'blueprint'));
+          const label = btn.querySelector<HTMLElement>('[data-theme-label]');
+          if (label) {
+            label.textContent =
+              theme === 'blueprint'
+                ? btn.dataset.labelBlueprint || 'BLUEPRINT'
+                : btn.dataset.labelVellum || 'VELLUM';
+          }
+        });
+      };
+
+      const initialTheme =
+        document.documentElement.dataset.theme === 'blueprint' ? 'blueprint' : 'vellum';
+      applyTheme(initialTheme);
+
+      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next =
+            document.documentElement.dataset.theme === 'blueprint' ? 'vellum' : 'blueprint';
+          applyTheme(next);
+        });
+      });
+
+      // Live Colombia (UTC-5) clock in Masthead
+      const clockEls = document.querySelectorAll<HTMLElement>('[data-bog-clock]');
+      const updateClock = () => {
+        try {
+          const now = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Bogota',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          }).format(new Date());
+          clockEls.forEach((el) => {
+            el.textContent = `${now} UTC-5`;
+          });
+        } catch {}
+      };
+      if (clockEls.length) {
+        updateClock();
+        window.setInterval(updateClock, 1000);
+      }
+
+      // Active navigation section scroll-spy
+      const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav-link]'));
+      const sections = navLinks
+        .map((link) => {
+          const id = link.getAttribute('href')?.replace('#', '');
+          return id ? document.getElementById(id) : null;
+        })
+        .filter((s): s is HTMLElement => Boolean(s));
+
+      if (sections.length && 'IntersectionObserver' in window) {
+        const spy = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                const activeId = entry.target.id;
+                navLinks.forEach((link) => {
+                  link.classList.toggle('is-active', link.getAttribute('href') === `#${activeId}`);
+                });
+              }
+            }
+          },
+          { rootMargin: '-30% 0px -55% 0px' }
+        );
+        sections.forEach((sec) => spy.observe(sec));
+      }
     </script>
   </body>
 </html>

@@ -1,0 +1,347 @@
+---
+import type { T } from '../i18n';
+
+interface Props {
+  t: T;
+}
+
+const { t } = Astro.props;
+const dec = t.decisions;
+const first = dec.entries[0];
+---
+
+<section class="section" id="decisions" aria-labelledby="decisions-title">
+  <div class="wrap">
+    <div class="section-header" data-reveal>
+      <p class="section-index mono">
+        <span class="cross" aria-hidden="true">+</span>
+        <span class="code">{dec.index}</span>
+        <span>/ {dec.label}</span>
+      </p>
+      <div>
+        <h2 id="decisions-title" class="section-title">
+          {dec.titleLead}{' '}
+          <em class="serif-italic">{dec.titleAccent}</em>{' '}
+          {dec.titleTail}
+        </h2>
+        <p class="section-lead">{dec.lead}</p>
+      </div>
+    </div>
+
+    <div
+      class="adr-shell frame"
+      data-reveal
+      style="--reveal-delay: 0.08s"
+      data-adr-root
+      data-entries={JSON.stringify(dec.entries)}
+    >
+      <!-- Left Decision Ledger Selector -->
+      <div class="adr-list" role="tablist" aria-label="Architecture Decision Records">
+        {
+          dec.entries.map((entry, idx) => (
+            <button
+              type="button"
+              role="tab"
+              class={`adr-item ${idx === 0 ? 'is-active' : ''}`}
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              data-adr-btn={entry.id}
+            >
+              <span class="adr-item-top mono">
+                <span class="adr-id">{entry.id}</span>
+                <span class="adr-domain">{entry.domain}</span>
+              </span>
+              <span class="adr-item-title">{entry.title}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      <!-- Right Specification Sheet -->
+      <div class="adr-sheet" aria-live="polite">
+        <div class="sheet-bar mono">
+          <span class="sheet-id" data-adr-id>{first.id} // {first.domain}</span>
+          <span class="sheet-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-adr-status>{first.status}</span>
+          </span>
+        </div>
+
+        <h3 class="sheet-title" data-adr-title>{first.title}</h3>
+
+        <div class="sheet-grid">
+          <div class="sheet-block">
+            <p class="block-label mono">{dec.labels.context}</p>
+            <p class="block-body" data-adr-context>{first.context}</p>
+          </div>
+
+          <div class="sheet-block is-rejected">
+            <p class="block-label mono">{dec.labels.rejected}</p>
+            <p class="block-body" data-adr-rejected>{first.rejected}</p>
+          </div>
+
+          <div class="sheet-block is-decision">
+            <p class="block-label mono">{dec.labels.decision}</p>
+            <p class="block-body" data-adr-decision>{first.decision}</p>
+          </div>
+
+          <div class="sheet-block is-outcome">
+            <p class="block-label mono">{dec.labels.outcome}</p>
+            <p class="block-body" data-adr-outcome>{first.outcome}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  interface AdrItem {
+    id: string;
+    status: string;
+    domain: string;
+    title: string;
+    context: string;
+    rejected: string;
+    decision: string;
+    outcome: string;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-adr-root]').forEach((root) => {
+    const raw = root.dataset.entries;
+    if (!raw) return;
+
+    let entries: AdrItem[] = [];
+    try {
+      entries = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    const buttons = root.querySelectorAll<HTMLButtonElement>('[data-adr-btn]');
+    const idEl = root.querySelector<HTMLElement>('[data-adr-id]');
+    const statusEl = root.querySelector<HTMLElement>('[data-adr-status]');
+    const titleEl = root.querySelector<HTMLElement>('[data-adr-title]');
+    const contextEl = root.querySelector<HTMLElement>('[data-adr-context]');
+    const rejectedEl = root.querySelector<HTMLElement>('[data-adr-rejected]');
+    const decisionEl = root.querySelector<HTMLElement>('[data-adr-decision]');
+    const outcomeEl = root.querySelector<HTMLElement>('[data-adr-outcome]');
+
+    const select = (id: string) => {
+      const entry = entries.find((e) => e.id === id);
+      if (!entry) return;
+
+      buttons.forEach((btn) => {
+        const active = btn.dataset.adrBtn === id;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+
+      if (idEl) idEl.textContent = `${entry.id} // ${entry.domain}`;
+      if (statusEl) statusEl.textContent = entry.status;
+      if (titleEl) titleEl.textContent = entry.title;
+      if (contextEl) contextEl.textContent = entry.context;
+      if (rejectedEl) rejectedEl.textContent = entry.rejected;
+      if (decisionEl) decisionEl.textContent = entry.decision;
+      if (outcomeEl) outcomeEl.textContent = entry.outcome;
+    };
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.adrBtn) select(btn.dataset.adrBtn);
+      });
+    });
+  });
+</script>
+
+<style>
+  .adr-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  }
+
+  .adr-list {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: var(--bg-panel);
+  }
+
+  .adr-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding: 1.25rem 1.35rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    border-left: 3px solid transparent;
+    transition:
+      background-color 0.25s var(--ease),
+      border-color 0.25s var(--ease);
+  }
+
+  .adr-item:last-child {
+    border-bottom: none;
+  }
+
+  .adr-item:hover {
+    background: var(--bg-panel-hover);
+  }
+
+  .adr-item.is-active {
+    background: var(--bg-elevated);
+    border-left-color: var(--accent);
+  }
+
+  .adr-item-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.64rem;
+  }
+
+  .adr-id {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .adr-domain {
+    color: var(--ink-muted);
+  }
+
+  .adr-item-title {
+    font-size: 0.98rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .adr-sheet {
+    padding: clamp(1.5rem, 3.2vw, 2.5rem);
+    background: var(--bg-elevated);
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+  }
+
+  .sheet-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.68rem;
+  }
+
+  .sheet-id {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .sheet-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.24rem 0.58rem;
+    border: 1px solid var(--line-strong);
+    color: var(--ok);
+    background: var(--bg);
+    font-size: 0.62rem;
+    font-weight: 700;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+
+  .sheet-title {
+    font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+
+  .sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .sheet-block {
+    padding: 1.1rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .sheet-block.is-rejected {
+    border-top: 2px solid var(--signal);
+  }
+
+  .sheet-block.is-decision {
+    border-top: 2px solid var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .sheet-block.is-outcome {
+    border-top: 2px solid var(--ok);
+  }
+
+  .block-label {
+    font-size: 0.64rem;
+    color: var(--ink-muted);
+    font-weight: 600;
+  }
+
+  .sheet-block.is-rejected .block-label {
+    color: var(--signal);
+  }
+
+  .sheet-block.is-decision .block-label {
+    color: var(--accent);
+  }
+
+  .sheet-block.is-outcome .block-label {
+    color: var(--ok);
+  }
+
+  .block-body {
+    font-size: 0.91rem;
+    line-height: 1.6;
+    color: var(--ink-secondary);
+    text-wrap: pretty;
+  }
+
+  .sheet-block.is-decision .block-body,
+  .sheet-block.is-outcome .block-body {
+    color: var(--ink);
+  }
+
+  @media (max-width: 960px) {
+    .adr-shell {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .adr-list {
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .sheet-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

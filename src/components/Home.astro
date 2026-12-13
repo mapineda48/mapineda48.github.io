@@ -1,20 +1,31 @@
 ---
 import type { T, Lang } from '../i18n';
+import Masthead from './Masthead.astro';
 import Hero from './Hero.astro';
-import Stack from './Stack.astro';
-import Work from './Work.astro';
+import Thesis from './Thesis.astro';
+import Practice from './Practice.astro';
+import Systems from './Systems.astro';
+import Decisions from './Decisions.astro';
+import Trajectory from './Trajectory.astro';
+import Engage from './Engage.astro';
 import Footer from './Footer.astro';
 
 interface Props {
   t: T;
   lang: Lang;
 }
+
 const { t, lang } = Astro.props;
 ---
 
-<main>
-  <Hero t={t} lang={lang} />
-  <Stack t={t} />
-  <Work t={t} />
+<Masthead t={t} lang={lang} />
+<main id="main-content">
+  <Hero t={t} />
+  <Thesis t={t} />
+  <Practice t={t} />
+  <Systems t={t} />
+  <Decisions t={t} />
+  <Trajectory t={t} />
+  <Engage t={t} />
 </main>
 <Footer t={t} />
