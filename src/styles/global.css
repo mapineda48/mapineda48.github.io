@@ -1,23 +1,23 @@
 /* ==========================================================================
-   MIGUEL ANGEL PINEDA — ARCHITECTURAL EXHIBITION (ANTI-SLOP EDITORIAL)
-   Pure Gallery White (#FBFBF9) · Ink Black (#0A0A0A) · Signal Vermilion (#D8341A)
-   Full-bleed Leica B&W photography · Zero cards · Zero ornamental chrome
+   MIGUEL ANGEL PINEDA — NOCTURNAL ARCHITECTURAL EXHIBITION
+   Deep Obsidian (#0E0F11) · Alabaster Chalk (#F2F0EB) · Burnished Amber (#E08A4B)
    ========================================================================== */
 
 :root {
-  --paper: #fbfbf9;
-  --paper-alt: #f2f2ee;
-  --ink: #0a0a0a;
-  --ink-mid: #4a4a46;
-  --ink-muted: #595954;
-  --rule: rgba(10, 10, 10, 0.14);
-  --rule-strong: rgba(10, 10, 10, 0.34);
-  --signal: #d8341a;
+  --bg: #0e0f11;
+  --bg-elevated: #14161a;
+  --bg-hover: #1b1e24;
+  --bg-deep: #07080a;
 
-  --dark-bg: #0a0a0a;
-  --dark-ink: #fbfbf9;
-  --dark-muted: #a6a6a0;
-  --dark-rule: rgba(251, 251, 249, 0.16);
+  --ink: #f2f0eb;
+  --ink-mid: #b2b3b8;
+  --ink-muted: #8b8d94;
+
+  --rule: rgba(242, 240, 235, 0.11);
+  --rule-strong: rgba(242, 240, 235, 0.25);
+
+  --accent: #e08a4b;
+  --accent-ink: #0b0c0e;
 
   --font: 'Archivo Variable', system-ui, -apple-system, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -34,24 +34,24 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--paper);
+  background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
   font-size: 1rem;
   font-weight: 400;
-  line-height: 1.45;
+  line-height: 1.48;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 
 ::selection {
-  background: var(--signal);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 a {
@@ -74,7 +74,7 @@ img {
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -83,17 +83,17 @@ img {
   top: -100%;
   left: 1rem;
   z-index: 200;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 0.65rem 1.1rem;
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .skip-link:focus {
   top: 1rem;
 }
 
-/* Crisp scroll entrance */
 html.js [data-reveal] {
   opacity: 0;
   transform: translateY(14px);

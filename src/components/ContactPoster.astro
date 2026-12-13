@@ -83,28 +83,28 @@ const c = t.contact;
 
 <style>
   .poster {
-    background: var(--dark-bg);
-    color: var(--dark-ink);
+    background: var(--bg-deep);
+    color: var(--ink);
   }
 
   .poster-inner {
-    padding: clamp(4.5rem, 10vw, 8.5rem) var(--pad) 2.25rem;
+    padding: clamp(4.5rem, 9.5vw, 8rem) var(--pad) 2.25rem;
     display: flex;
     flex-direction: column;
-    gap: clamp(4rem, 8vw, 7rem);
+    gap: clamp(3.75rem, 7.5vw, 6.5rem);
   }
 
   .poster-main {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: clamp(1.5rem, 3vw, 2.5rem);
+    gap: clamp(1.4rem, 2.8vw, 2.25rem);
   }
 
   .poster-title {
     font-size: clamp(1.1rem, 1.8vw, 1.45rem);
     font-weight: 400;
-    color: var(--dark-muted);
+    color: var(--ink-mid);
     letter-spacing: -0.01em;
   }
 
@@ -124,18 +124,18 @@ const c = t.contact;
     letter-spacing: -0.035em;
     line-height: 1;
     word-break: break-all;
-    color: var(--dark-ink);
+    color: var(--ink);
     transition: color 0.25s var(--ease);
   }
 
   .poster-email svg {
     flex-shrink: 0;
-    color: var(--signal);
+    color: var(--accent);
     transition: transform 0.25s var(--ease);
   }
 
   .poster-email:hover {
-    color: var(--signal);
+    color: var(--accent);
   }
 
   .poster-email:hover svg {
@@ -144,32 +144,34 @@ const c = t.contact;
 
   .copy-btn {
     padding: 0.62rem 1.15rem;
-    border: 1px solid var(--dark-rule);
+    border: 1px solid var(--rule-strong);
     font-size: 0.82rem;
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: var(--dark-ink);
+    color: var(--ink);
     transition:
       background-color 0.2s var(--ease),
+      color 0.2s var(--ease),
       border-color 0.2s var(--ease);
   }
 
   .copy-btn:hover {
-    background: var(--signal);
-    border-color: var(--signal);
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
   }
 
   .poster-foot {
     padding-top: 1.75rem;
-    border-top: 1px solid var(--dark-rule);
+    border-top: 1px solid var(--rule);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 1rem 2rem;
     font-size: 0.84rem;
-    color: var(--dark-muted);
+    color: var(--ink-muted);
   }
 
   .foot-left {
@@ -180,7 +182,7 @@ const c = t.contact;
   }
 
   .sep {
-    color: var(--signal);
+    color: var(--accent);
   }
 
   .socials {
@@ -191,12 +193,12 @@ const c = t.contact;
   }
 
   .social-link {
-    color: var(--dark-ink);
+    color: var(--ink);
     font-weight: 500;
     transition: color 0.2s var(--ease);
   }
 
   .social-link:hover {
-    color: var(--signal);
+    color: var(--accent);
   }
 </style>
