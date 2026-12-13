@@ -1,0 +1,305 @@
+---
+import type { T } from '../i18n';
+
+interface Props {
+  t: T;
+}
+
+const { t } = Astro.props;
+const items = t.work.items;
+---
+
+<section class="exhibition" id="work" aria-labelledby="work-heading" data-stage-root>
+  <!-- Left: Full-Bleed Live Crossfade Photographic Stage (Desktop) -->
+  <div class="stage-visual" aria-hidden="true">
+    {
+      items.map((item, idx) => (
+        <img
+          src={item.image}
+          alt=""
+          width="1152"
+          height="864"
+          decoding="async"
+          class={`stage-img ${idx === 0 ? 'is-active' : ''}`}
+          data-stage-img={item.id}
+        />
+      ))
+    }
+  </div>
+
+  <!-- Right: Clean Editorial Index (Zero Card Grid) -->
+  <div class="stage-list-pane">
+    <div class="stage-head" data-reveal>
+      <h2 id="work-heading" class="stage-heading">{t.work.heading}</h2>
+    </div>
+
+    <ul class="project-list">
+      {
+        items.map((item, idx) => (
+          <li class="project-entry" data-reveal style={`--delay: ${idx * 0.06}s`}>
+            <a
+              href={item.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class={`project-row ${idx === 0 ? 'is-active' : ''}`}
+              data-stage-trigger={item.id}
+            >
+              <!-- Mobile-only full-bleed plate -->
+              <div class="mobile-plate">
+                <img
+                  src={item.image}
+                  alt={item.alt}
+                  width="1152"
+                  height="864"
+                  decoding="async"
+                />
+              </div>
+
+              <div class="row-body">
+                <div class="row-top">
+                  <span class="row-title-wrap">
+                    <span class="active-mark" aria-hidden="true"></span>
+                    <h3 class="row-name">{item.name}</h3>
+                  </span>
+                  <svg
+                    class="row-arrow"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 13L13 5M7 5h6v6" stroke-linecap="square" />
+                  </svg>
+                </div>
+
+                <p class="row-role">{item.role}</p>
+                <span class="row-tech">{item.tech}</span>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-stage-root]').forEach((root) => {
+    const triggers = Array.from(root.querySelectorAll<HTMLElement>('[data-stage-trigger]'));
+    const imgs = Array.from(root.querySelectorAll<HTMLElement>('[data-stage-img]'));
+
+    const activate = (id: string) => {
+      triggers.forEach((tr) => tr.classList.toggle('is-active', tr.dataset.stageTrigger === id));
+      imgs.forEach((im) => im.classList.toggle('is-active', im.dataset.stageImg === id));
+    };
+
+    triggers.forEach((tr) => {
+      const id = tr.dataset.stageTrigger;
+      if (!id) return;
+      tr.addEventListener('pointerenter', () => activate(id));
+      tr.addEventListener('focus', () => activate(id));
+    });
+  });
+</script>
+
+<style>
+  .exhibition {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    min-height: min(78svh, 760px);
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .stage-visual {
+    position: relative;
+    background: var(--ink);
+    overflow: hidden;
+    border-right: 1px solid var(--rule);
+  }
+
+  .stage-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.035);
+    transition:
+      opacity 0.65s var(--ease),
+      transform 0.9s var(--ease);
+  }
+
+  .stage-img.is-active {
+    opacity: 1;
+    transform: scale(1);
+    z-index: 1;
+  }
+
+  .stage-list-pane {
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+  }
+
+  .stage-head {
+    padding: clamp(2rem, 4vw, 3rem) var(--pad) 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .stage-heading {
+    font-size: clamp(0.85rem, 1vw, 0.95rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  .project-list {
+    list-style: none;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .project-entry {
+    flex: 1;
+    display: flex;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .project-entry:last-child {
+    border-bottom: none;
+  }
+
+  .project-row {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.75rem, 3.2vw, 2.75rem) var(--pad);
+    transition: background-color 0.25s var(--ease);
+  }
+
+  .project-row:hover,
+  .project-row.is-active {
+    background: var(--paper-alt);
+  }
+
+  .mobile-plate {
+    display: none;
+  }
+
+  .row-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .row-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .active-mark {
+    width: 8px;
+    height: 8px;
+    background: var(--rule-strong);
+    flex-shrink: 0;
+    transition: background-color 0.25s var(--ease);
+  }
+
+  .project-row.is-active .active-mark,
+  .project-row:hover .active-mark {
+    background: var(--signal);
+  }
+
+  .row-name {
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .row-arrow {
+    color: var(--ink-muted);
+    flex-shrink: 0;
+    transition:
+      transform 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .project-row:hover .row-arrow,
+  .project-row.is-active .row-arrow {
+    color: var(--ink);
+    transform: translate(2px, -2px);
+  }
+
+  .row-role {
+    font-size: 0.96rem;
+    color: var(--ink-mid);
+    line-height: 1.45;
+    padding-left: 1.25rem;
+    max-width: 38ch;
+  }
+
+  .row-tech {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding-left: 1.25rem;
+    margin-top: 0.2rem;
+  }
+
+  @media (max-width: 960px) {
+    .exhibition {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: auto;
+    }
+
+    .stage-visual {
+      display: none;
+    }
+
+    .project-row {
+      padding: 0;
+    }
+
+    .mobile-plate {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--ink);
+      overflow: hidden;
+    }
+
+    .mobile-plate img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .row-body {
+      padding: 1.5rem var(--pad) 2rem;
+    }
+
+    .row-role,
+    .row-tech {
+      padding-left: 0;
+    }
+  }
+</style>
