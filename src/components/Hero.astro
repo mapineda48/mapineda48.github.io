@@ -1,5 +1,6 @@
 ---
 import type { T, Lang } from '../i18n';
+import HeroTopology from './HeroTopology.astro';
 
 interface Props {
   t: T;
@@ -12,7 +13,7 @@ const otherHref = lang === 'en' ? '/es/' : '/';
 ---
 
 <section class="hero-split" aria-label="Introduction">
-  <!-- Left: Nocturnal Editorial Surface -->
+  <!-- Left: Nocturnal Editorial Surface (always immediately visible above the fold) -->
   <div class="hero-pane">
     <header class="topbar">
       <a href={homeHref} class="brand">{t.nav.brand}</a>
@@ -30,7 +31,7 @@ const otherHref = lang === 'en' ? '/es/' : '/';
       </nav>
     </header>
 
-    <div class="hero-center" data-reveal>
+    <div class="hero-center">
       <h1 class="headline">
         {t.hero.titleLines.map((line, i) => (
           <span class={`line ${i === 1 ? 'line-accent' : ''}`}>{line}</span>
@@ -39,7 +40,7 @@ const otherHref = lang === 'en' ? '/es/' : '/';
       <p class="statement">{t.hero.statement}</p>
     </div>
 
-    <div class="hero-foot" data-reveal style="--delay: 0.08s">
+    <div class="hero-foot">
       <ul class="disciplines" aria-label="Disciplines">
         {t.hero.disciplines.map((d) => <li>{d}</li>)}
       </ul>
@@ -67,25 +68,17 @@ const otherHref = lang === 'en' ? '/es/' : '/';
     </div>
   </div>
 
-  <!-- Right: Full-Bleed Nocturnal Architectural Plate -->
-  <figure class="hero-photo">
-    <img
-      src="/images/hero-nocturne.jpg"
-      alt={t.hero.imageAlt}
-      width="864"
-      height="1152"
-      loading="eager"
-      decoding="async"
-      fetchpriority="high"
-    />
-  </figure>
+  <!-- Right: Interactive Enterprise AI & Cloud Architecture Plate -->
+  <div class="hero-stage">
+    <HeroTopology lang={lang} />
+  </div>
 </section>
 
 <style>
   .hero-split {
-    min-height: min(100svh, 960px);
+    min-height: min(100svh, 920px);
     display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
     border-bottom: 1px solid var(--rule);
   }
 
@@ -150,13 +143,13 @@ const otherHref = lang === 'en' ? '/es/' : '/';
   }
 
   .hero-center {
-    padding-block: clamp(3rem, 7vh, 5.75rem);
+    padding-block: clamp(3rem, 7vh, 5.5rem);
   }
 
   .headline {
-    font-size: clamp(3rem, 6.2vw, 6rem);
+    font-size: clamp(2.9rem, 5.8vw, 5.65rem);
     font-weight: 700;
-    line-height: 0.94;
+    line-height: 0.95;
     letter-spacing: -0.035em;
     font-variation-settings: 'wdth' 96;
     color: var(--ink);
@@ -173,7 +166,7 @@ const otherHref = lang === 'en' ? '/es/' : '/';
   .statement {
     margin-top: clamp(1.5rem, 3vw, 2.25rem);
     max-width: 36ch;
-    font-size: clamp(1.06rem, 1.5vw, 1.28rem);
+    font-size: clamp(1.06rem, 1.45vw, 1.25rem);
     font-weight: 400;
     line-height: 1.5;
     color: var(--ink-mid);
@@ -260,21 +253,11 @@ const otherHref = lang === 'en' ? '/es/' : '/';
     transform: translateX(3px);
   }
 
-  .hero-photo {
+  .hero-stage {
     position: relative;
-    min-height: min(100svh, 960px);
-    background: var(--bg-deep);
     border-left: 1px solid var(--rule);
-    overflow: hidden;
-  }
-
-  .hero-photo img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
+    background: var(--bg-deep);
+    display: flex;
   }
 
   @media (max-width: 960px) {
@@ -283,9 +266,7 @@ const otherHref = lang === 'en' ? '/es/' : '/';
       grid-template-columns: minmax(0, 1fr);
     }
 
-    .hero-photo {
-      min-height: 0;
-      aspect-ratio: 4 / 3;
+    .hero-stage {
       border-left: none;
       border-top: 1px solid var(--rule);
     }

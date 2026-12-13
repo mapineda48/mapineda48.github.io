@@ -4,12 +4,11 @@ Personal site of **Miguel Angel Pineda** — AI & Solutions Architect.
 
 ## Design Strategy
 
-Nocturnal architectural exhibition guided by anti-AI-slop design principles:
+Minimalist nocturnal software-architecture exhibition:
 
 - **Palette:** Deep Obsidian Slate (`#0E0F11`), Alabaster Chalk (`#F2F0EB`), and Burnished Amber (`#E08A4B`).
-- **Visuals:** Full-bleed twilight architectural photography (`public/images/`) graded cohesively into obsidian shadows and warm amber light — zero rounded cards, zero decorative chrome.
-- **Interactive Stage:** Asymmetric split where hovering or focusing any work (`agape.js`, `swisswear`, `devops`) crossfades the full-bleed architectural plate in real time.
-- **Typography:** Self-hosted `Archivo Variable` (weight + width axes).
+- **Software-Native Visuals:** Zero unrelated stock or building imagery. Live interactive enterprise AI & multi-tenant system topology in the hero, paired with bespoke interactive architectural plates for `agape.js`, `swisswear`, and `devops`.
+- **Zero JS Render Blocking:** Above-the-fold content renders immediately at full opacity with crisp vector visuals and self-hosted `Archivo Variable`.
 - **Bilingual:** Concise English (`/`) and Spanish (`/es/`) editions on static Astro 5.
 
 ## Development
