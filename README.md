@@ -1,40 +1,46 @@
-# mapineda48.de
+# mapineda48 — AI & Solutions Architect
 
-Personal site of Miguel Angel Pineda — Independent Software Engineer.
+Personal architectural monograph of **Miguel Angel Pineda Vega** — Principal AI & Solutions Architect.
 
-**Live:** [www.mapineda48.de](https://www.mapineda48.de)
+> *"Code is now abundant. Architecture is the moat."*
 
-## Design
+## Design System — Architectural Monograph & Technical Blueprint
 
-**Local environment active** — an ultra-minimal, strict-dark manifesto rather than a
-portfolio. Near-black canvas (`#050505`), a single surgical terminal-green accent, and
-radical typographic contrast: massive geometric sans statements against fine monospaced
-metadata. No skill bars, no card grids, no filler — every word earns its place.
+Reimagined from the ground up for the AI era: moving beyond generic dark-mode coder portfolios toward the precision of Swiss editorial monographs and architectural drafting blueprints.
 
-- **Type:** Space Grotesk (display) · JetBrains Mono (metadata)
-- **Sections:** one-statement hero → `01 / stack` as a config-style definition list →
-  `02 / selected work` as hairline list rows → `03 / contact` with a giant `mailto:`
-- **Motion:** a single IntersectionObserver fade-in — the only JavaScript shipped to the client
-- **Performance:** static Astro output, zero frameworks, zero trackers
+- **Dual Theme Architecture:**
+  - **Daylight Drafting Vellum** (`#F4F1EA` warm paper canvas, architectural hairlines, cobalt blueprint accent `#1B4DFF`, international vermilion registration marks `#D94426`)
+  - **Prussian Night Blueprint** (`#0A1120` deep blueprint canvas, luminous technical gridlines `#5C96FF`, coral registration pulses `#FF6E4E`)
+- **Typography:**
+  - `Bricolage Grotesque` (geometric architectural display)
+  - `Instrument Serif` (editorial italic counterpoint)
+  - `JetBrains Mono` (specifications, telemetry, ADRs, coordinates)
+- **Interactive Architectural Artifacts (Zero Heavy Client Frameworks):**
+  - **Live System Topology Blueprint:** Switch between 3 real architectural presets (`AI Agent Platform`, `Multi-Tenant SaaS Core`, `Zero-Drift Cloud IaC`), inspect any architectural node, track live pointer coordinates, and review invariants & stack specs.
+  - **Architecture Decision Log (ADRs):** Interactive ledger (`ADR-001`–`ADR-004`) exposing real architectural trade-offs and rejected approaches.
+  - **Production Blueprints:** Custom SVG schematics for `agape.js`, `swisswear`, and `devops`.
+  - **Architectural Brief Composer:** Interactive engagement & focus selector that generates a structured technical brief with 1-click clipboard copy and pre-filled `mailto:`.
+- **Bilingual:** Full typed English (`/`) and Spanish (`/es/`) editions.
 
 ## Tech Stack
 
-- [Astro](https://astro.build) — static site generator, plain `.astro` components
-- Hand-written CSS custom properties — no utility framework, no animation library
-- [TypeScript](https://www.typescriptlang.org) — typed i18n dictionary (EN / ES)
+- [Astro 5](https://astro.build) — static output, zero client frameworks
+- Hand-crafted CSS custom properties & architectural grid system
+- TypeScript — strictly typed bilingual content architecture (`src/i18n.ts`)
+- Self-hosted variable fonts via `@fontsource`
 
 ## Development
 
 ```bash
 pnpm install    # Install dependencies
 pnpm dev        # Start dev server at localhost:4321
-pnpm build      # Build for production
+pnpm build      # Build static production site to ./dist
 pnpm preview    # Preview production build
 ```
 
 ## Deployment
 
-Hosted on GitHub Pages. Pushes to `main` trigger automatic deployment.
+Deployed automatically to GitHub Pages via `.github/workflows/deploy.yml` on pushes to `main`.
 
 ## License
 
