@@ -1,0 +1,272 @@
+---
+import type { T } from '../i18n';
+
+interface Props {
+  t: T;
+}
+
+const { t } = Astro.props;
+---
+
+<!-- Minimal 3-Pillar Focus Strip -->
+<section class="focus-band" aria-label="Focus">
+  <div class="wrap">
+    <div class="focus-grid" data-reveal>
+      {
+        t.focus.items.map((item) => (
+          <div class="focus-item">
+            <span class="focus-num">{item.num}</span>
+            <h2 class="focus-title">{item.title}</h2>
+            <p class="focus-line">{item.line}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Visual Selected Work Gallery -->
+<section class="work-section" id="work" aria-labelledby="work-heading">
+  <div class="wrap">
+    <div class="work-head" data-reveal>
+      <h2 id="work-heading" class="section-heading">{t.work.heading}</h2>
+    </div>
+
+    <div class="work-grid">
+      {
+        t.work.items.map((item, idx) => (
+          <a
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="work-card"
+            data-reveal
+            style={`--reveal-delay: ${idx * 0.08}s`}
+          >
+            <div class="work-frame">
+              <img
+                src={item.image}
+                alt={item.alt}
+                width="1152"
+                height="864"
+                decoding="async"
+              />
+            </div>
+
+            <div class="work-meta">
+              <div class="work-title-row">
+                <h3 class="work-name">{item.name}</h3>
+                <span class="work-arrow" aria-hidden="true">↗</span>
+              </div>
+              <p class="work-line">{item.line}</p>
+              <span class="work-tag">{item.tag}</span>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Quiet Credibility Strip -->
+<section class="about-band" aria-label="Experience">
+  <div class="wrap about-inner" data-reveal>
+    <dl class="stats">
+      {
+        t.about.stats.map((s) => (
+          <div class="stat">
+            <dt class="stat-val">{s.value}</dt>
+            <dd class="stat-lbl">{s.label}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="about-line">{t.about.line}</p>
+  </div>
+</section>
+
+<style>
+  /* Focus Strip */
+  .focus-band {
+    padding-block: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--border);
+  }
+
+  .focus-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3.5vw, 3rem);
+  }
+
+  .focus-num {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 0.55rem;
+  }
+
+  .focus-title {
+    font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  .focus-line {
+    margin-top: 0.4rem;
+    font-size: 0.94rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  /* Work Gallery */
+  .work-section {
+    padding-block: clamp(3.5rem, 7vw, 6.5rem);
+    border-top: 1px solid var(--border);
+  }
+
+  .work-head {
+    margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+  }
+
+  .section-heading {
+    font-size: clamp(1.6rem, 3vw, 2.35rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 2.6vw, 2.25rem);
+  }
+
+  .work-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .work-frame {
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .work-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.75s var(--ease);
+  }
+
+  .work-card:hover .work-frame img {
+    transform: scale(1.045);
+  }
+
+  .work-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding-inline: 0.15rem;
+  }
+
+  .work-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .work-name {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    transition: color 0.25s var(--ease);
+  }
+
+  .work-arrow {
+    font-size: 1rem;
+    color: var(--ink-muted);
+    transition:
+      transform 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .work-card:hover .work-name,
+  .work-card:hover .work-arrow {
+    color: var(--accent);
+  }
+
+  .work-card:hover .work-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  .work-line {
+    font-size: 0.94rem;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .work-tag {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+
+  /* Quiet Credibility Strip */
+  .about-band {
+    padding-block: clamp(3rem, 6vw, 4.75rem);
+    border-top: 1px solid var(--border);
+  }
+
+  .about-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+  }
+
+  .stat-val {
+    font-size: clamp(1.7rem, 3vw, 2.4rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .stat-lbl {
+    margin-top: 0.25rem;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+  }
+
+  .about-line {
+    font-size: clamp(1.05rem, 1.45vw, 1.24rem);
+    line-height: 1.55;
+    color: var(--ink-soft);
+    max-width: 44ch;
+    text-wrap: pretty;
+  }
+
+  @media (max-width: 920px) {
+    .focus-grid,
+    .work-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .about-inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
