@@ -1,9 +1,8 @@
 ---
 import type { T, Lang } from '../i18n';
-import Nav from './Nav.astro';
 import Hero from './Hero.astro';
-import Gallery from './Gallery.astro';
-import ContactFooter from './ContactFooter.astro';
+import WorkStage from './WorkStage.astro';
+import ContactPoster from './ContactPoster.astro';
 
 interface Props {
   t: T;
@@ -13,9 +12,8 @@ interface Props {
 const { t, lang } = Astro.props;
 ---
 
-<Nav t={t} lang={lang} />
 <main id="main-content">
-  <Hero t={t} />
-  <Gallery t={t} />
+  <Hero t={t} lang={lang} />
+  <WorkStage t={t} />
 </main>
-<ContactFooter t={t} />
+<ContactPoster t={t} />

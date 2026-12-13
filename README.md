@@ -2,14 +2,15 @@
 
 Personal site of **Miguel Angel Pineda** — AI & Solutions Architect.
 
-## Design
+## Design Strategy
 
-A warm, visual-first minimalist architectural gallery:
+Guided by anti-AI-slop editorial principles (**Impeccable** by Paul Bakaus & **Anthropic `frontend-design`**):
 
-- **Palette:** Warm Gallery Linen (`#F6F4EF`) + Matte Obsidian (`#141413`) + subtle dark mode toggle (`#111110`)
-- **Typography:** `Bricolage Grotesque` + italic `Instrument Serif` (self-hosted via `@fontsource`)
-- **Bespoke Visuals:** Cohesive architectural still-life artwork (`public/images/`) representing AI systems, modular isolation (`agape.js`), Clean Architecture (`swisswear`), and declarative cloud infrastructure (`devops`)
-- **Bilingual:** Concise English (`/`) and Spanish (`/es/`) editions built with static Astro 5
+- **World:** Museum architectural exhibition — pure gallery white (`#FBFBF9`), ink black (`#0A0A0A`), surgical signal vermilion (`#D8341A`), and full-bleed silver-gelatin B&W architectural photography.
+- **Zero template clichés:** No rounded 3-card grids, no hero-metric blocks, no section numbering (`01/02/03`), no eyebrow labels above headings, no Unicode arrow icons.
+- **Interactive Exhibition Stage:** Asymmetric split where hovering or focusing any work (`agape.js`, `swisswear`, `devops`) crossfades the full-bleed architectural plate in real time.
+- **Typography:** Self-hosted `Archivo Variable` (weight + width axes).
+- **Bilingual:** Concise English (`/`) and Spanish (`/es/`) editions on static Astro 5.
 
 ## Development
 

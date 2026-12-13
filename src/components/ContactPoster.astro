@@ -1,0 +1,202 @@
+---
+import type { T } from '../i18n';
+
+interface Props {
+  t: T;
+}
+
+const { t } = Astro.props;
+const c = t.contact;
+---
+
+<footer class="poster" id="contact">
+  <div class="poster-inner">
+    <div class="poster-main" data-reveal>
+      <h2 class="poster-title">{c.heading}</h2>
+
+      <div class="poster-contact">
+        <a href={`mailto:${c.email}`} class="poster-email">
+          <span>{c.email}</span>
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M6 18L18 6M9 6h9v9" stroke-linecap="square" />
+          </svg>
+        </a>
+
+        <button
+          type="button"
+          class="copy-btn"
+          data-copy-email={c.email}
+          data-label-copy={c.copy}
+          data-label-copied={c.copied}
+        >
+          {c.copy}
+        </button>
+      </div>
+    </div>
+
+    <div class="poster-foot">
+      <div class="foot-left">
+        <span>{c.copyright}</span>
+        <span class="sep" aria-hidden="true">/</span>
+        <span>{c.location}</span>
+      </div>
+
+      <ul class="socials">
+        {
+          c.socials.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener noreferrer" class="social-link">
+                {s.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const email = btn.dataset.copyEmail || '';
+      const copyText = btn.dataset.labelCopy || 'Copy';
+      const copiedText = btn.dataset.labelCopied || 'Copied';
+      try {
+        await navigator.clipboard.writeText(email);
+        btn.textContent = copiedText;
+        window.setTimeout(() => {
+          btn.textContent = copyText;
+        }, 2000);
+      } catch {}
+    });
+  });
+</script>
+
+<style>
+  .poster {
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+  }
+
+  .poster-inner {
+    padding: clamp(4.5rem, 10vw, 8.5rem) var(--pad) 2.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(4rem, 8vw, 7rem);
+  }
+
+  .poster-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .poster-title {
+    font-size: clamp(1.1rem, 1.8vw, 1.45rem);
+    font-weight: 400;
+    color: var(--dark-muted);
+    letter-spacing: -0.01em;
+  }
+
+  .poster-contact {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+  }
+
+  .poster-email {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: clamp(1.85rem, 5.2vw, 4.75rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    word-break: break-all;
+    color: var(--dark-ink);
+    transition: color 0.25s var(--ease);
+  }
+
+  .poster-email svg {
+    flex-shrink: 0;
+    color: var(--signal);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .poster-email:hover {
+    color: var(--signal);
+  }
+
+  .poster-email:hover svg {
+    transform: translate(4px, -4px);
+  }
+
+  .copy-btn {
+    padding: 0.62rem 1.15rem;
+    border: 1px solid var(--dark-rule);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--dark-ink);
+    transition:
+      background-color 0.2s var(--ease),
+      border-color 0.2s var(--ease);
+  }
+
+  .copy-btn:hover {
+    background: var(--signal);
+    border-color: var(--signal);
+  }
+
+  .poster-foot {
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--dark-rule);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    font-size: 0.84rem;
+    color: var(--dark-muted);
+  }
+
+  .foot-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .sep {
+    color: var(--signal);
+  }
+
+  .socials {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 1.65rem;
+  }
+
+  .social-link {
+    color: var(--dark-ink);
+    font-weight: 500;
+    transition: color 0.2s var(--ease);
+  }
+
+  .social-link:hover {
+    color: var(--signal);
+  }
+</style>

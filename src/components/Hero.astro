@@ -1,178 +1,288 @@
 ---
-import type { T } from '../i18n';
+import type { T, Lang } from '../i18n';
 
 interface Props {
   t: T;
+  lang: Lang;
 }
 
-const { t } = Astro.props;
-const h = t.hero;
+const { t, lang } = Astro.props;
+const homeHref = lang === 'en' ? '/' : '/es/';
+const otherHref = lang === 'en' ? '/es/' : '/';
 ---
 
-<section class="hero" aria-label="Introduction">
-  <div class="wrap">
-    <div class="hero-top">
-      <div class="hero-head" data-reveal>
-        <p class="status">
-          <span class="dot" aria-hidden="true"></span>
-          <span>{h.status}</span>
-        </p>
+<section class="hero-split" aria-label="Introduction">
+  <!-- Left: Editorial Typography Surface -->
+  <div class="hero-pane">
+    <header class="topbar">
+      <a href={homeHref} class="brand">{t.nav.brand}</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#work" class="nav-link">{t.nav.work}</a>
+        <a href="#contact" class="nav-link">{t.nav.contact}</a>
+        <a
+          href={otherHref}
+          class="lang-link"
+          title={t.nav.langTitle}
+          aria-label={`${t.nav.langSwitch} — ${t.nav.langTitle}`}
+        >
+          {t.nav.langSwitch}
+        </a>
+      </nav>
+    </header>
 
-        <h1 class="title">
-          <span>{h.titleStart}</span>{' '}
-          <em class="serif-italic">{h.titleAccent}</em>
-        </h1>
-      </div>
-
-      <div class="hero-aside" data-reveal style="--reveal-delay: 0.08s">
-        <p class="subtitle">{h.line}</p>
-        <div class="actions">
-          <a href="#contact" class="btn-primary">{h.ctaPrimary}</a>
-          <a href="#work" class="btn-ghost">{h.ctaSecondary} ↓</a>
-        </div>
-      </div>
+    <div class="hero-center" data-reveal>
+      <h1 class="headline">
+        {t.hero.titleLines.map((line) => <span class="line">{line}</span>)}
+      </h1>
+      <p class="statement">{t.hero.statement}</p>
     </div>
 
-    <figure class="hero-stage" data-reveal style="--reveal-delay: 0.14s">
-      <img
-        src="/images/hero-architecture.jpg"
-        alt={h.imageAlt}
-        width="1344"
-        height="756"
-        loading="eager"
-        decoding="async"
-        fetchpriority="high"
-      />
-    </figure>
+    <div class="hero-foot" data-reveal style="--delay: 0.08s">
+      <ul class="disciplines" aria-label="Disciplines">
+        {t.hero.disciplines.map((d) => <li>{d}</li>)}
+      </ul>
+
+      <div class="hero-meta">
+        <span class="loc">
+          <span class="signal-sq" aria-hidden="true"></span>
+          <span>{t.hero.location}</span>
+        </span>
+        <a href="#contact" class="cta-link">
+          <span>{t.hero.cta}</span>
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="square" />
+          </svg>
+        </a>
+      </div>
+    </div>
   </div>
+
+  <!-- Right: Full-Bleed Architectural Photograph -->
+  <figure class="hero-photo">
+    <img
+      src="/images/hero-monolith.jpg"
+      alt={t.hero.imageAlt}
+      width="896"
+      height="1152"
+      loading="eager"
+      decoding="async"
+      fetchpriority="high"
+    />
+  </figure>
 </section>
 
 <style>
-  .hero {
-    padding-top: clamp(2.75rem, 6vw, 5.25rem);
-    padding-bottom: clamp(3rem, 6vw, 5rem);
-  }
-
-  .hero-top {
+  .hero-split {
+    min-height: min(100svh, 960px);
     display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-    align-items: end;
-    margin-bottom: clamp(2rem, 4.5vw, 3.5rem);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    border-bottom: 1px solid var(--rule);
   }
 
-  .status {
+  .hero-pane {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(1.5rem, 3vw, 2.5rem) var(--pad);
+    background: var(--paper);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .brand {
+    font-size: 0.94rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-variation-settings: 'wdth' 110;
+  }
+
+  .nav {
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(1rem, 2.2vw, 1.85rem);
+  }
+
+  .nav-link {
+    font-size: 0.88rem;
+    color: var(--ink-mid);
+    transition: color 0.2s var(--ease);
+  }
+
+  .nav-link:hover {
+    color: var(--ink);
+  }
+
+  .lang-link {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    padding: 0.28rem 0.58rem;
+    border: 1px solid var(--rule-strong);
+    transition:
+      background-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      border-color 0.2s var(--ease);
+  }
+
+  .lang-link:hover {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .hero-center {
+    padding-block: clamp(3rem, 7vh, 6rem);
+  }
+
+  .headline {
+    font-size: clamp(3rem, 6.4vw, 6.2rem);
+    font-weight: 700;
+    line-height: 0.92;
+    letter-spacing: -0.035em;
+    font-variation-settings: 'wdth' 96;
+    color: var(--ink);
+  }
+
+  .headline .line {
+    display: block;
+  }
+
+  .statement {
+    margin-top: clamp(1.5rem, 3vw, 2.35rem);
+    max-width: 34ch;
+    font-size: clamp(1.08rem, 1.55vw, 1.32rem);
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--ink-mid);
+    text-wrap: pretty;
+  }
+
+  .hero-foot {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .disciplines {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.4rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .disciplines li {
+    position: relative;
+  }
+
+  .disciplines li:not(:last-child)::after {
+    content: '/';
+    position: absolute;
+    right: -0.82rem;
+    color: var(--ink-muted);
+  }
+
+  .hero-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .loc {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
     font-size: 0.84rem;
-    color: var(--ink-soft);
-    margin-bottom: 1.25rem;
+    color: var(--ink-muted);
   }
 
-  .dot {
+  .signal-sq {
     width: 7px;
     height: 7px;
-    border-radius: 50%;
-    background: var(--dot);
+    background: var(--signal);
+    flex-shrink: 0;
   }
 
-  .title {
-    font-size: clamp(2.8rem, 6.8vw, 5.75rem);
-    font-weight: 500;
-    line-height: 0.97;
-    letter-spacing: -0.04em;
-    text-wrap: balance;
-  }
-
-  .title .serif-italic {
-    font-size: 1.12em;
-    color: var(--accent);
-  }
-
-  .hero-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    padding-bottom: 0.35rem;
-  }
-
-  .subtitle {
-    font-size: clamp(1.02rem, 1.35vw, 1.18rem);
-    line-height: 1.55;
-    color: var(--ink-soft);
-    max-width: 34ch;
-    text-wrap: pretty;
-  }
-
-  .actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .btn-primary {
+  .cta-link {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 0.82rem 1.5rem;
-    border-radius: var(--radius-pill);
+    gap: 0.65rem;
+    padding: 0.72rem 1.25rem;
     background: var(--ink);
-    color: var(--bg);
-    font-size: 0.9rem;
-    font-weight: 500;
-    transition:
-      transform 0.25s var(--ease),
-      opacity 0.25s var(--ease);
+    color: var(--paper);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: background-color 0.25s var(--ease);
   }
 
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    opacity: 0.88;
+  .cta-link svg {
+    transition: transform 0.25s var(--ease);
   }
 
-  .btn-ghost {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--ink-soft);
-    padding: 0.5rem 0.25rem;
-    transition: color 0.25s var(--ease);
+  .cta-link:hover {
+    background: var(--signal);
   }
 
-  .btn-ghost:hover {
-    color: var(--ink);
+  .cta-link:hover svg {
+    transform: translateX(3px);
   }
 
-  .hero-stage {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    max-height: min(64vh, 620px);
-    border-radius: var(--radius-lg);
+  .hero-photo {
+    position: relative;
+    min-height: min(100svh, 960px);
+    background: var(--ink);
+    border-left: 1px solid var(--rule);
     overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--border);
   }
 
-  .hero-stage img {
+  .hero-photo img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 1.2s var(--ease);
+    object-position: center;
   }
 
-  .hero-stage:hover img {
-    transform: scale(1.02);
-  }
-
-  @media (max-width: 860px) {
-    .hero-top {
+  @media (max-width: 960px) {
+    .hero-split {
+      min-height: auto;
       grid-template-columns: minmax(0, 1fr);
-      gap: 1.5rem;
     }
-    .hero-stage {
+
+    .hero-photo {
+      min-height: 0;
       aspect-ratio: 4 / 3;
-      max-height: none;
+      border-left: none;
+      border-top: 1px solid var(--rule);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .nav-link {
+      display: none;
     }
   }
 </style>

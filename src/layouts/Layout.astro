@@ -1,7 +1,5 @@
 ---
-import '@fontsource-variable/bricolage-grotesque';
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/archivo/standard.css';
 import '../styles/global.css';
 
 interface Props {
@@ -29,36 +27,24 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang={lang} data-theme="light">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="author" content="Miguel Angel Pineda Vega" />
-    <meta name="theme-color" content="#F6F4EF" id="theme-color-meta" />
+    <meta name="theme-color" content="#FBFBF9" />
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/images/hero-architecture.jpg" />
+    <meta property="og:image" content="/images/hero-monolith.jpg" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-
-    <script is:inline>
-      (() => {
-        try {
-          const saved = localStorage.getItem('mapineda48-gallery-theme');
-          const theme = saved === 'dark' || saved === 'light' ? saved : 'light';
-          document.documentElement.dataset.theme = theme;
-          const meta = document.getElementById('theme-color-meta');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#111110' : '#F6F4EF');
-        } catch {}
-      })();
-    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">
@@ -70,9 +56,8 @@ const jsonLd = {
     <script>
       document.documentElement.classList.add('js');
 
-      // Gentle scroll reveal
       const els = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-      const revealNow = () => {
+      const revealVisible = () => {
         const vh = window.innerHeight || 900;
         for (const el of els) {
           if (!el.classList.contains('in') && el.getBoundingClientRect().top <= vh + 100) {
@@ -94,32 +79,10 @@ const jsonLd = {
           { threshold: 0.01, rootMargin: '100px 0px 100px 0px' }
         );
         els.forEach((el) => io.observe(el));
-        revealNow();
+        revealVisible();
       } else {
         els.forEach((el) => el.classList.add('in'));
       }
-
-      // Theme toggle
-      const applyTheme = (theme: 'light' | 'dark') => {
-        document.documentElement.dataset.theme = theme;
-        try {
-          localStorage.setItem('mapineda48-gallery-theme', theme);
-        } catch {}
-        const meta = document.getElementById('theme-color-meta');
-        if (meta) meta.setAttribute('content', theme === 'dark' ? '#111110' : '#F6F4EF');
-        document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-          btn.setAttribute('aria-pressed', String(theme === 'dark'));
-        });
-      };
-
-      applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-
-      document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-          applyTheme(next);
-        });
-      });
     </script>
   </body>
 </html>

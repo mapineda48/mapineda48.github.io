@@ -1,42 +1,27 @@
 /* ==========================================================================
-   MIGUEL ANGEL PINEDA — WARM MINIMALIST ARCHITECTURAL GALLERY
-   Visual-first. Quiet luxury. Zero clutter.
+   MIGUEL ANGEL PINEDA — ARCHITECTURAL EXHIBITION (ANTI-SLOP EDITORIAL)
+   Pure Gallery White (#FBFBF9) · Ink Black (#0A0A0A) · Signal Vermilion (#D8341A)
+   Full-bleed Leica B&W photography · Zero cards · Zero ornamental chrome
    ========================================================================== */
 
 :root {
-  --bg: #f6f4ef;
-  --surface: #ece8e0;
-  --surface-card: #fbfaf7;
-  --ink: #141413;
-  --ink-soft: #4e4d49;
-  --ink-muted: #686660;
-  --border: rgba(20, 20, 19, 0.09);
-  --border-strong: rgba(20, 20, 19, 0.18);
-  --accent: #9c5a37;
-  --dot: #1f8a5c;
+  --paper: #fbfbf9;
+  --paper-alt: #f2f2ee;
+  --ink: #0a0a0a;
+  --ink-mid: #4a4a46;
+  --ink-muted: #595954;
+  --rule: rgba(10, 10, 10, 0.14);
+  --rule-strong: rgba(10, 10, 10, 0.34);
+  --signal: #d8341a;
 
-  --font-sans: 'Bricolage Grotesque Variable', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Instrument Serif', Georgia, serif;
+  --dark-bg: #0a0a0a;
+  --dark-ink: #fbfbf9;
+  --dark-muted: #a6a6a0;
+  --dark-rule: rgba(251, 251, 249, 0.16);
 
-  --wrap: 76rem;
-  --gutter: clamp(1.25rem, 4.5vw, 3.75rem);
+  --font: 'Archivo Variable', system-ui, -apple-system, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --radius-lg: 20px;
-  --radius-md: 14px;
-  --radius-pill: 999px;
-}
-
-:root[data-theme='dark'] {
-  --bg: #111110;
-  --surface: #1b1a18;
-  --surface-card: #171615;
-  --ink: #f3f1ec;
-  --ink-soft: #b8b5ad;
-  --ink-muted: #939088;
-  --border: rgba(243, 241, 236, 0.1);
-  --border-strong: rgba(243, 241, 236, 0.22);
-  --accent: #d9976c;
-  --dot: #3cd495;
+  --pad: clamp(1.25rem, 4vw, 3.5rem);
 }
 
 *,
@@ -49,32 +34,24 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 5.5rem;
   color-scheme: light;
 }
 
-html[data-theme='dark'] {
-  color-scheme: dark;
-}
-
 body {
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font);
   font-size: 1rem;
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
-  transition:
-    background-color 0.35s var(--ease),
-    color 0.35s var(--ease);
 }
 
 ::selection {
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--signal);
+  color: var(--paper);
 }
 
 a {
@@ -97,21 +74,8 @@ img {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--signal);
   outline-offset: 3px;
-}
-
-.wrap {
-  width: 100%;
-  max-width: var(--wrap);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-.serif-italic {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-weight: 400;
 }
 
 .skip-link {
@@ -120,23 +84,23 @@ img {
   left: 1rem;
   z-index: 200;
   background: var(--ink);
-  color: var(--bg);
-  padding: 0.6rem 1rem;
-  border-radius: var(--radius-pill);
+  color: var(--paper);
+  padding: 0.65rem 1.1rem;
   font-size: 0.85rem;
 }
+
 .skip-link:focus {
   top: 1rem;
 }
 
-/* Gentle scroll entrance */
+/* Crisp scroll entrance */
 html.js [data-reveal] {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(14px);
   transition:
-    opacity 0.8s var(--ease),
-    transform 0.8s var(--ease);
-  transition-delay: var(--reveal-delay, 0s);
+    opacity 0.7s var(--ease),
+    transform 0.7s var(--ease);
+  transition-delay: var(--delay, 0s);
 }
 
 html.js [data-reveal].in {
