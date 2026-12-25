@@ -24,15 +24,21 @@ resource "cloudflare_dns_record" "www" {
   comment = "Managed by Terraform - points to external site"
 }
 
-# cdn -> Azure Blob Storage, always answered by the Worker in cloudflare_worker.tf
+# cdn -> always answered by the Worker in cloudflare_worker.tf, which builds the
+# Azure URL itself. There is no origin here: see 100:: below.
+# A record cannot change its type, so Terraform deletes the old CNAME and creates
+# this one. depends_on puts the Worker route first: without it, Cloudflare would
+# try to reach 100:: and answer with an error.
 resource "cloudflare_dns_record" "cdn" {
   zone_id = cloudflare_zone.main.id
   name    = "cdn"
-  type    = "CNAME"
-  content = azurerm_storage_account.main.primary_blob_host
+  type    = "AAAA"
+  content = "100::"
   ttl     = 1 # Automatic, required when proxied
   proxied = true
-  comment = "Managed by Terraform - CDN for Azure Blob Storage"
+  comment = "Managed by Terraform - answered by the CDN Worker"
+
+  depends_on = [cloudflare_workers_route.sas_gateway]
 }
 
 # -----------------------------------------------------------------------------
@@ -107,6 +113,18 @@ resource "cloudflare_dns_record" "resend_dkim" {
   name    = "resend._domainkey.${var.cloudflare_zone_name}"
   type    = "TXT"
   content = "\"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDJKKUWeGWWRFVLF24uGDDJXF3NPDacVGbXoFnQHlMP1yqDNDF7GKbPaDBD7tMbl2IkBg+BZqccRmzM7KuAAcdtV3W2DMhOINB0cXtFq4VpfdJ96o+eCCAqrRWYGOz0nxRvUj0QmMIZl7f5tcn8G3SRYpYE7DHuMl+iBu582bhU4wIDAQAB\""
+  ttl     = 3600
+  proxied = false
+}
+
+# Mail that fails DMARC goes to spam. Resend signs with the key above, so its
+# signature is for the bare domain and matches the From address. SPF passes for
+# send.<domain>, which also counts: alignment is relaxed unless told otherwise.
+resource "cloudflare_dns_record" "dmarc" {
+  zone_id = cloudflare_zone.main.id
+  name    = "_dmarc.${var.cloudflare_zone_name}"
+  type    = "TXT"
+  content = "\"v=DMARC1; p=quarantine;\""
   ttl     = 3600
   proxied = false
 }
