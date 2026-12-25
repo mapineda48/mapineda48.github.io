@@ -59,9 +59,15 @@ variable "worker_sas_ttl_seconds" {
 }
 
 variable "worker_edge_ttl_seconds" {
-  description = "Edge cache TTL in seconds (how long Cloudflare caches the blob)"
+  description = "Edge cache TTL in seconds: how long a file deleted from Azure can still be served"
   type        = number
-  default     = 86400
+  default     = 3600
+}
+
+variable "worker_cache_version" {
+  description = "Add 1 to empty the edge cache. Zone purges do not reach Workers Cache"
+  type        = number
+  default     = 1
 }
 
 variable "worker_browser_ttl_seconds" {

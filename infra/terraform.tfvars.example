@@ -4,5 +4,5 @@
 # Careful: changing resource_group_name or location asks Azure to recreate
 # everything inside the group.
 
-# worker_edge_ttl_seconds    = 86400
+# worker_edge_ttl_seconds    = 3600
 # worker_browser_ttl_seconds = 3600
