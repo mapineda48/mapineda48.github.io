@@ -79,6 +79,38 @@ resource "cloudflare_ruleset" "apex_redirect" {
   depends_on = [cloudflare_dns_record.apex]
 }
 
+# -----------------------------------------------------------------------------
+# Email sending through Resend (send.<domain>)
+# Created by hand in July 2026 and imported later. The values are public DNS.
+# -----------------------------------------------------------------------------
+resource "cloudflare_dns_record" "resend_mx" {
+  zone_id  = cloudflare_zone.main.id
+  name     = "send.${var.cloudflare_zone_name}"
+  type     = "MX"
+  content  = "feedback-smtp.us-east-1.amazonses.com"
+  priority = 10
+  ttl      = 3600
+  proxied  = false
+}
+
+resource "cloudflare_dns_record" "resend_spf" {
+  zone_id = cloudflare_zone.main.id
+  name    = "send.${var.cloudflare_zone_name}"
+  type    = "TXT"
+  content = "\"v=spf1 include:amazonses.com ~all\""
+  ttl     = 3600
+  proxied = false
+}
+
+resource "cloudflare_dns_record" "resend_dkim" {
+  zone_id = cloudflare_zone.main.id
+  name    = "resend._domainkey.${var.cloudflare_zone_name}"
+  type    = "TXT"
+  content = "\"p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDJKKUWeGWWRFVLF24uGDDJXF3NPDacVGbXoFnQHlMP1yqDNDF7GKbPaDBD7tMbl2IkBg+BZqccRmzM7KuAAcdtV3W2DMhOINB0cXtFq4VpfdJ96o+eCCAqrRWYGOz0nxRvUj0QmMIZl7f5tcn8G3SRYpYE7DHuMl+iBu582bhU4wIDAQAB\""
+  ttl     = 3600
+  proxied = false
+}
+
 # The zone is no longer optional, so count is gone. Same resources, new address.
 moved {
   from = cloudflare_zone.main[0]

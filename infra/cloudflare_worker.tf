@@ -67,11 +67,20 @@ resource "cloudflare_workers_script" "sas_gateway" {
   }
 
   # No traces: their fetch spans record the full origin URL, SAS included.
+  # The sampling values are Cloudflare's defaults, written down to avoid a permanent diff.
   observability = {
-    enabled = true
+    enabled            = true
+    head_sampling_rate = 1
     logs = {
-      enabled         = true
-      invocation_logs = true
+      enabled            = true
+      invocation_logs    = true
+      head_sampling_rate = 1
+      persist            = true
+    }
+    traces = {
+      enabled            = false
+      head_sampling_rate = 1
+      persist            = true
     }
   }
 }

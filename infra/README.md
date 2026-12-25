@@ -1,11 +1,11 @@
 # Infrastructure
 
-Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, storage and messaging in Azure. It came from the `core` folder of the old `devops` repository, history included.
+Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, storage in Azure. It came from the `core` folder of the old `devops` repository, history included.
 
 | File | What it manages |
 | --- | --- |
-| `main.tf` | Azure: resource group, storage account and containers, Service Bus queue |
-| `dns.tf` | Cloudflare zone, `www`, `cdn`, and the redirect from the bare domain to `www` |
+| `main.tf` | Azure: resource group, storage account and containers |
+| `dns.tf` | Cloudflare zone, `www`, `cdn`, the Resend email records, and the redirect from the bare domain to `www` |
 | `cloudflare_worker.tf` | The CDN Worker, its route and its cache |
 | `worker.js`, `www/` | The Worker code and its error pages |
 | `test/` | Tests for the Worker |
@@ -30,7 +30,7 @@ You need Terraform 1.17 and the Azure CLI.
    export CLOUDFLARE_API_TOKEN="..."
    ```
 
-   The token needs Workers Scripts edit on the account, and Zone, DNS, Workers Routes, Cache Rules and Single Redirect edit on the zone.
+   The token needs Workers Scripts edit on the account, and Zone, DNS, Workers Routes and Single Redirect edit on the zone.
 3. Run it from this folder.
 
    ```bash
@@ -50,5 +50,5 @@ node --test --import ./infra/test/html-modules.mjs infra/test/worker.test.mjs
 - **The state holds secrets**, such as the storage key. It stays in its private container. A saved plan contains the state too, so never commit one.
 - **The state lives in its own storage account**, in a separate resource group that this code does not manage. That way everything here can be destroyed and created again without losing the state.
 - **Some resources refuse to be destroyed.** The storage account, its containers and the zone have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar.
-- **Outputs carry no keys.** Ask Azure when you need one, for example `az servicebus queue authorization-rule keys list`.
+- **Outputs carry no keys.** Ask Azure when you need one, for example with `az storage account keys list`.
 - **Upgrades are deliberate.** Versions are exact and the lock file has hashes for Linux, Windows and macOS. In December 2026 HashiCorp asked users to pause automated upgrades after an [incident in its CI](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), so these versions predate it.
