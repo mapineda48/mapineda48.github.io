@@ -109,3 +109,14 @@ resource "azurerm_storage_container" "public" {
     prevent_destroy = true
   }
 }
+
+# A file that is always there, to check the CDN from anywhere:
+# https://cdn.<domain>/public/hello/hello-world.png
+resource "azurerm_storage_blob" "hello_world" {
+  name                 = "hello/hello-world.png"
+  storage_container_id = azurerm_storage_container.public.id
+  type                 = "Block"
+  content_type         = "image/png"
+  source               = "${path.module}/public/hello-world.png"
+  content_md5          = filemd5("${path.module}/public/hello-world.png")
+}
