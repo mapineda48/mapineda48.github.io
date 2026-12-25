@@ -35,12 +35,12 @@ resource "cloudflare_workers_script" "sas_gateway" {
     {
       name = "AZ_STORAGE_ACCOUNT"
       type = "secret_text"
-      text = azurerm_storage_account.main.name
+      text = azurerm_storage_account.cdn.name
     },
     {
       name = "AZ_STORAGE_ACCOUNT_KEY"
       type = "secret_text"
-      text = azurerm_storage_account.main.primary_access_key
+      text = azurerm_storage_account.cdn.primary_access_key
     },
     {
       name = "AZ_SAS_TTL_SECONDS"
