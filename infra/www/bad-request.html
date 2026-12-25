@@ -53,17 +53,6 @@
     }
     h1 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin-bottom: 0.7rem; }
     p { color: var(--muted); line-height: 1.6; font-size: 1.02rem; }
-    .path {
-      margin-top: 1rem;
-      border: 1px dashed rgba(255, 193, 125, 0.35);
-      border-radius: 0.75rem;
-      padding: 0.75rem;
-      color: #d8e7ff;
-      font-family: "Courier New", monospace;
-      font-size: 0.92rem;
-      background: rgba(255, 193, 125, 0.05);
-      word-break: break-all;
-    }
     @media (max-width: 640px) { .card { padding: 1.2rem; } p { font-size: 0.96rem; } }
   </style>
 </head>
@@ -71,8 +60,7 @@
   <main class="card" role="main" aria-labelledby="title">
     <span class="badge">Request Validation</span>
     <h1 id="title">400 - Bad Request</h1>
-    <p>The requested route is incomplete. Use the expected format:</p>
-    <div class="path">/&lt;tenant&gt;/&lt;path&gt;</div>
+    <p>The address is incomplete or not valid.</p>
   </main>
 </body>
 </html>

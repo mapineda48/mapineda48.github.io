@@ -1,22 +1,22 @@
 terraform {
-  required_version = ">= 1.9.0"
+  required_version = "~> 1.17"
 
+  # Exact pins: provider upgrades are deliberate commits, never a side effect of init.
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.0"
+      version = "5.14.0"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.0"
+      version = "3.9.1"
     }
     cloudflare = {
       source  = "cloudflare/cloudflare"
-      version = "~> 5.12.0"
+      version = "5.29.0"
     }
   }
 
-  backend "azurerm" {
-    # Configuration loaded from backend.hcl
-  }
+  # Settings come from backend.hcl (see backend.hcl.example).
+  backend "azurerm" {}
 }

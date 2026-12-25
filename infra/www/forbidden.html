@@ -57,7 +57,6 @@
     }
     h1 { font-size: clamp(1.8rem, 3vw, 2.6rem); margin-bottom: 0.7rem; }
     p { color: var(--muted); line-height: 1.6; font-size: 1.02rem; }
-    .status { margin-top: 1.25rem; color: var(--accent); font-weight: 700; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.05em; }
     @keyframes rise { to { opacity: 1; transform: translateY(0); } }
     @media (max-width: 640px) { .card { padding: 1.2rem; } p { font-size: 0.96rem; } }
   </style>
@@ -66,8 +65,7 @@
   <main class="card" role="main" aria-labelledby="title">
     <span class="badge">Protected Route</span>
     <h1 id="title">403 - Access Restricted</h1>
-    <p>You reached a storage route that is intentionally blocked by policy. This gateway only serves approved public resources.</p>
-    <p class="status">Policy enforcement active</p>
+    <p>This address is not available to the public.</p>
   </main>
 </body>
 </html>

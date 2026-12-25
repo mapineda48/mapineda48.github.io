@@ -1,118 +1,101 @@
 # -----------------------------------------------------------------------------
-# Cloudflare Worker - SAS Gateway for Azure Blob Storage
-# This worker proxies requests to Azure Blob Storage with SAS tokens
-# generated server-side, keeping blobs private while serving via CDN
+# CDN gateway: serves the private "public" container on cdn.<domain>.
+# The code and what it guarantees are described in worker.js.
 # -----------------------------------------------------------------------------
+locals {
+  worker_pages = fileset("${path.module}/www", "*.html")
+}
 
-# Worker Script
 resource "cloudflare_workers_script" "sas_gateway" {
-  count       = var.cloudflare_zone_name != null ? 1 : 0
   account_id  = var.cloudflare_account_id
   script_name = "sas-gateway"
 
-  content = file("${path.module}/worker.js")
+  main_module = "worker.js"
+  content     = file("${path.module}/worker.js")
 
-  # Environment variable bindings (secrets)
+  # Error pages, imported by worker.js as text modules
+  files = {
+    for page in local.worker_pages : page => {
+      content_file = "${path.module}/www/${page}"
+      content_type = "text/plain"
+    }
+  }
+
+  # Provider 5.29.0 uploads a change made only in "files" but then fails on the
+  # etag. Tagging the version with a hash of everything avoids it.
+  # https://github.com/cloudflare/terraform-provider-cloudflare/issues/7532
+  annotations = {
+    workers_tag = substr(sha256(join("", concat(
+      [filesha256("${path.module}/worker.js")],
+      [for page in sort(local.worker_pages) : filesha256("${path.module}/www/${page}")],
+    ))), 0, 24)
+  }
+
   bindings = [
     {
       name = "AZ_STORAGE_ACCOUNT"
+      type = "secret_text"
       text = azurerm_storage_account.main.name
-      type = "plain_text"
     },
     {
       name = "AZ_STORAGE_ACCOUNT_KEY"
-      text = azurerm_storage_account.main.primary_access_key
       type = "secret_text"
+      text = azurerm_storage_account.main.primary_access_key
     },
     {
       name = "AZ_SAS_TTL_SECONDS"
-      text = tostring(var.worker_sas_ttl_seconds)
       type = "plain_text"
+      text = tostring(var.worker_sas_ttl_seconds)
     },
     {
       name = "AZ_EDGE_TTL_SECONDS"
-      text = tostring(var.worker_edge_ttl_seconds)
       type = "plain_text"
+      text = tostring(var.worker_edge_ttl_seconds)
     },
     {
       name = "AZ_BROWSER_TTL_SECONDS"
+      type = "plain_text"
       text = tostring(var.worker_browser_ttl_seconds)
-      type = "plain_text"
     },
-    {
-      name = "AZ_BAD_REQUEST_HTML"
-      text = file("${path.module}/${var.worker_bad_request_html_file}")
-      type = "plain_text"
-    },
-    {
-      name = "AZ_FORBIDDEN_HTML"
-      text = file("${path.module}/${var.worker_forbidden_html_file}")
-      type = "plain_text"
-    },
-    {
-      name = "AZ_MISSING_CONFIG_HTML"
-      text = file("${path.module}/${var.worker_missing_config_html_file}")
-      type = "plain_text"
-    },
-    {
-      name = "AZ_ORIGIN_FALLBACK_HTML"
-      text = file("${path.module}/${var.worker_origin_fallback_html_file}")
-      type = "plain_text"
-    },
-    {
-      name = "AZ_INTERNAL_ERROR_HTML"
-      text = file("${path.module}/${var.worker_internal_error_html_file}")
-      type = "plain_text"
-    }
   ]
 
-  # Use ES modules format
-  main_module = "worker.js"
+  compatibility_date = "2026-12-01"
 
-  # Compatibility settings
-  compatibility_date  = "2024-01-01"
-  compatibility_flags = ["nodejs_compat"]
+  # Workers Cache answers before the Worker runs: tiered, and Range-aware.
+  cache_options = {
+    enabled = true
+  }
+
+  # No traces: their fetch spans record the full origin URL, SAS included.
+  observability = {
+    enabled = true
+    logs = {
+      enabled         = true
+      invocation_logs = true
+    }
+  }
 }
 
-# Worker Route - Route cdn.domain.com/* to the worker
 resource "cloudflare_workers_route" "sas_gateway" {
-  count   = var.cloudflare_zone_name != null ? 1 : 0
-  zone_id = cloudflare_zone.main[0].id
+  zone_id = cloudflare_zone.main.id
   pattern = "cdn.${var.cloudflare_zone_name}/*"
-  script  = cloudflare_workers_script.sas_gateway[0].script_name
+  script  = cloudflare_workers_script.sas_gateway.script_name
 }
 
-# -----------------------------------------------------------------------------
-# Cache Rule - Ensure CDN caching with query string ignored
-# This is a fallback/additional layer to ensure caching works correctly
-# Note: The Worker itself handles caching via Cloudflare Cache API, but this
-# rule provides an additional layer of cache configuration at the edge.
-# -----------------------------------------------------------------------------
-resource "cloudflare_ruleset" "cdn_cache_rules" {
-  count       = var.cloudflare_zone_name != null ? 1 : 0
-  zone_id     = cloudflare_zone.main[0].id
-  name        = "CDN Cache Rules"
-  description = "Cache rules for CDN subdomain"
-  kind        = "zone"
-  phase       = "http_request_cache_settings"
+# Only the route above may reach the Worker, not a *.workers.dev address.
+resource "cloudflare_workers_script_subdomain" "sas_gateway" {
+  account_id       = var.cloudflare_account_id
+  script_name      = cloudflare_workers_script.sas_gateway.script_name
+  enabled          = false
+  previews_enabled = false
+}
 
-  rules = [
-    {
-      action      = "set_cache_settings"
-      expression  = "(http.host eq \"cdn.${var.cloudflare_zone_name}\")"
-      description = "Cache everything on CDN subdomain"
-      enabled     = true
-      action_parameters = {
-        cache = true
-        edge_ttl = {
-          mode    = "override_origin"
-          default = var.worker_edge_ttl_seconds
-        }
-        browser_ttl = {
-          mode    = "override_origin"
-          default = var.worker_browser_ttl_seconds
-        }
-      }
-    }
-  ]
+moved {
+  from = cloudflare_workers_script.sas_gateway[0]
+  to   = cloudflare_workers_script.sas_gateway
+}
+
+moved {
+  from = cloudflare_workers_route.sas_gateway[0]
+  to   = cloudflare_workers_route.sas_gateway
 }

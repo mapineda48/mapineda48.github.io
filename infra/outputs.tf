@@ -1,3 +1,7 @@
+# No keys or connection strings here: any stack that reads this state would copy
+# them into its own plans. Fetch them with az when needed (see README.md).
+# The storage account name is marked sensitive because the CDN hides it.
+
 output "resource_group_name" {
   description = "Name of the resource group"
   value       = azurerm_resource_group.main.name
@@ -11,21 +15,18 @@ output "resource_group_id" {
 output "storage_account_name" {
   description = "Name of the storage account"
   value       = azurerm_storage_account.main.name
+  sensitive   = true
 }
 
 output "storage_account_id" {
   description = "ID of the storage account"
   value       = azurerm_storage_account.main.id
+  sensitive   = true
 }
 
 output "storage_account_primary_blob_endpoint" {
   description = "Primary blob endpoint of the storage account"
   value       = azurerm_storage_account.main.primary_blob_endpoint
-}
-
-output "storage_account_primary_access_key" {
-  description = "Primary access key of the storage account"
-  value       = azurerm_storage_account.main.primary_access_key
   sensitive   = true
 }
 
@@ -49,18 +50,6 @@ output "servicebus_vps_control_queue_name" {
   value       = azurerm_servicebus_queue.vps_control.name
 }
 
-output "servicebus_vps_control_sender_connection_string" {
-  description = "Connection string with send rights for VPS control queue"
-  value       = azurerm_servicebus_queue_authorization_rule.vps_control_sender.primary_connection_string
-  sensitive   = true
-}
-
-output "servicebus_vps_control_listener_connection_string" {
-  description = "Connection string with listen rights for VPS control queue"
-  value       = azurerm_servicebus_queue_authorization_rule.vps_control_listener.primary_connection_string
-  sensitive   = true
-}
-
 output "container_name" {
   description = "Name of the data blob container"
   value       = azurerm_storage_container.main.name
@@ -78,36 +67,36 @@ output "public_container_name" {
 
 # Cloudflare Outputs
 output "cloudflare_zone_id" {
-  description = "Cloudflare Zone ID (if created)"
-  value       = var.cloudflare_zone_name != null ? cloudflare_zone.main[0].id : null
+  description = "Cloudflare Zone ID"
+  value       = cloudflare_zone.main.id
 }
 
 output "cloudflare_zone_name" {
-  description = "Cloudflare Zone Name (if created)"
-  value       = var.cloudflare_zone_name != null ? cloudflare_zone.main[0].name : null
+  description = "Cloudflare Zone Name"
+  value       = cloudflare_zone.main.name
 }
 
 output "cloudflare_zone_name_servers" {
-  description = "Cloudflare name servers for zone (if created)"
-  value       = var.cloudflare_zone_name != null ? cloudflare_zone.main[0].name_servers : null
+  description = "Cloudflare name servers for zone"
+  value       = cloudflare_zone.main.name_servers
 }
 
 output "cloudflare_zone_status" {
-  description = "Cloudflare zone status (if created)"
-  value       = var.cloudflare_zone_name != null ? cloudflare_zone.main[0].status : null
+  description = "Cloudflare zone status"
+  value       = cloudflare_zone.main.status
 }
 
 output "cloudflare_cdn_url" {
-  description = "Cloudflare CDN URL for Azure Blob Storage (if created)"
-  value       = var.cloudflare_zone_name != null ? "https://cdn.${var.cloudflare_zone_name}" : null
+  description = "Cloudflare CDN URL for Azure Blob Storage"
+  value       = "https://cdn.${var.cloudflare_zone_name}"
 }
 
 output "cloudflare_worker_name" {
-  description = "Cloudflare Worker script name (if created)"
-  value       = var.cloudflare_zone_name != null ? cloudflare_workers_script.sas_gateway[0].script_name : null
+  description = "Cloudflare Worker script name"
+  value       = cloudflare_workers_script.sas_gateway.script_name
 }
 
 output "cdn_example_url" {
   description = "Example URL to test CDN access to public container"
-  value       = var.cloudflare_zone_name != null ? "https://cdn.${var.cloudflare_zone_name}/public/<blob-name>" : null
+  value       = "https://cdn.${var.cloudflare_zone_name}/public/<blob-name>"
 }
