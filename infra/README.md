@@ -48,6 +48,7 @@ node --test --import ./infra/test/html-modules.mjs infra/test/worker.test.mjs
 ## Things to know
 
 - **The state holds secrets**, such as the storage key. It stays in its private container. A saved plan contains the state too, so never commit one.
-- **Check where the state lives before deleting anything.** It has been kept inside the storage account that this same code manages. That is why the account, its containers and the zone have `prevent_destroy`.
+- **The state lives in its own storage account**, in a separate resource group that this code does not manage. That way everything here can be destroyed and created again without losing the state.
+- **Some resources refuse to be destroyed.** The storage account, its containers and the zone have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar.
 - **Outputs carry no keys.** Ask Azure when you need one, for example `az servicebus queue authorization-rule keys list`.
 - **Upgrades are deliberate.** Versions are exact and the lock file has hashes for Linux, Windows and macOS. In December 2026 HashiCorp asked users to pause automated upgrades after an [incident in its CI](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), so these versions predate it.
