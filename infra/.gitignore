@@ -39,9 +39,13 @@ Thumbs.db
 
 backend.hcl
 
-# Saved plans embed the full state, secrets included
+# Saved plans and copies of the state: both hold secrets
 *tfplan*
 *.plan
+plan
+plan.*
+*.out
+state*.json
 
 # Local credentials
 .env

@@ -1,0 +1,16 @@
+# -----------------------------------------------------------------------------
+# Zone settings
+# They apply to the names that Cloudflare proxies: cdn and the bare domain.
+# GitHub Pages answers for www.
+# -----------------------------------------------------------------------------
+resource "cloudflare_zone_setting" "always_use_https" {
+  zone_id    = cloudflare_zone.main.id
+  setting_id = "always_use_https"
+  value      = "on"
+}
+
+resource "cloudflare_zone_setting" "min_tls_version" {
+  zone_id    = cloudflare_zone.main.id
+  setting_id = "min_tls_version"
+  value      = "1.2"
+}

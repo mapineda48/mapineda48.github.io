@@ -1,7 +1,7 @@
 ---
 import '@fontsource-variable/archivo/standard.css';
 import '../styles/global.css';
-import { contact, translations, type Lang } from '../i18n';
+import { github, linkedin, translations, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
@@ -19,8 +19,7 @@ const person = {
   jobTitle: t.role,
   url: url('/'),
   image: url('/og.jpg'),
-  email: `mailto:${contact.email}`,
-  sameAs: contact.links.map((l) => l.href),
+  sameAs: [github.href, linkedin.href],
 };
 ---
 
@@ -59,6 +58,7 @@ const person = {
         setTimeout(() => document.documentElement.classList.remove('awaits-cloth'), 5000);
       }
     </script>
+    <noscript><style is:inline>[data-write] { display: none; }</style></noscript>
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>

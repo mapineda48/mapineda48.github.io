@@ -24,8 +24,11 @@ resource "cloudflare_workers_script" "sas_gateway" {
   # Provider 5.29.0 uploads a change made only in "files" but then fails on the
   # etag. Tagging the version with a hash of everything avoids it.
   # https://github.com/cloudflare/terraform-provider-cloudflare/issues/7532
+  # The cache belongs to one Worker version, so a new worker_cache_version
+  # changes the tag, deploys a new version and starts with an empty cache.
   annotations = {
     workers_tag = substr(sha256(join("", concat(
+      [tostring(var.worker_cache_version)],
       [filesha256("${path.module}/worker.js")],
       [for page in sort(local.worker_pages) : filesha256("${path.module}/www/${page}")],
     ))), 0, 24)
@@ -35,12 +38,12 @@ resource "cloudflare_workers_script" "sas_gateway" {
     {
       name = "AZ_STORAGE_ACCOUNT"
       type = "secret_text"
-      text = azurerm_storage_account.main.name
+      text = azurerm_storage_account.cdn.name
     },
     {
       name = "AZ_STORAGE_ACCOUNT_KEY"
       type = "secret_text"
-      text = azurerm_storage_account.main.primary_access_key
+      text = azurerm_storage_account.cdn.primary_access_key
     },
     {
       name = "AZ_SAS_TTL_SECONDS"

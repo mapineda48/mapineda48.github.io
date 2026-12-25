@@ -1,0 +1,12 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "FUNCTIONS_REQUEST_BODY_SIZE_LIMIT": "65536",
+    "DATABASE_URL": "",
+    "RESEND_API_KEY": "",
+    "GATEWAY_SECRET": "",
+    "CONTACT_FROM": "",
+    "CONTACT_TO": ""
+  }
+}
