@@ -19,7 +19,8 @@ import internalErrorPage from './internal-error.html';
 import notFoundPage from './not-found.html';
 import unavailablePage from './unavailable.html';
 
-// Everything else is refused, so the private containers stay unreachable.
+// Everything else is refused: Azure adds containers of its own to the account,
+// such as $logs and $blobchangefeed. The private data is in another account.
 const PUBLIC_CONTAINER = 'public';
 
 const ORIGIN_TIMEOUT_MS = 10_000;
@@ -50,23 +51,11 @@ export default {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', {
         status: 405,
-        headers: { Allow: 'GET, HEAD' },
+        headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' },
       });
     }
 
     const url = new URL(request.url);
-
-    // The query string is part of the cache key. Dropping it here keeps
-    // ?anything=random from turning into unlimited requests to Azure.
-    if (url.search) {
-      return new Response(null, {
-        status: 301,
-        headers: {
-          Location: url.origin + url.pathname,
-          'Cache-Control': 'public, max-age=3600',
-        },
-      });
-    }
 
     const segments = decodePath(url.pathname);
     if (!segments || segments.length < 2) {
@@ -76,6 +65,23 @@ export default {
     const [container, ...blob] = segments;
     if (container !== PUBLIC_CONTAINER) {
       return errorPage(request, 403, forbiddenPage);
+    }
+
+    // The path and the query string are the cache key. Allowing one spelling per
+    // blob keeps ?anything=random or //public///a from turning into unlimited
+    // requests to Azure. The host is left out of the comparison: a client that
+    // always sends "host:443" would be redirected forever.
+    const path = `/${segments.map(encodeURIComponent).join('/')}`;
+    if (request.url.replace(/^\w+:\/\/[^/]+/, '') !== path) {
+      return new Response(null, {
+        status: 301,
+        headers: {
+          Location: url.origin + path,
+          // Browsers only: if the edge ever gave both spellings the same key,
+          // a redirect stored there would point to itself.
+          'Cache-Control': 'private, max-age=3600',
+        },
+      });
     }
 
     if (!env.AZ_STORAGE_ACCOUNT || !env.AZ_STORAGE_ACCOUNT_KEY) {
@@ -110,17 +116,19 @@ export default {
     }
 
     if (origin.status === 416) {
-      return new Response(null, {
-        status: 416,
-        headers: pickHeaders(origin.headers, ['Content-Range']),
-      });
+      const headers = pickHeaders(origin.headers, ['Content-Range']);
+      headers.set('Cache-Control', 'no-store');
+      return new Response(null, { status: 416, headers });
     }
 
-    // 200, 206 and 304 are answers. Anything else, a 403 included, is a fault
-    // on our side (bad key, throttling, outage) and must not be cached.
+    // 200, 206 and 304 are answers. A 400 means that Azure does not accept the
+    // name or a header the client sent. Anything else, a 403 included, is a
+    // fault on our side (bad key, throttling, outage). No error here is cached.
     if (!origin.ok && origin.status !== 304) {
       console.error('Origin answered', origin.status, origin.headers.get('x-ms-error-code'));
-      return errorPage(request, 502, unavailablePage);
+      return origin.status === 400
+        ? errorPage(request, 400, badRequestPage)
+        : errorPage(request, 502, unavailablePage);
     }
 
     const headers = pickHeaders(origin.headers, FORWARDED_RESPONSE_HEADERS);
