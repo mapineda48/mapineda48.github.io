@@ -1,8 +1,22 @@
-# Optional. Every variable except cloudflare_account_id has a default that
-# matches the live infrastructure, so most changes belong in variables.tf.
+# Every variable has a default that matches the live infrastructure, except
+# cloudflare_account_id and the two private ones below, so most changes belong
+# in variables.tf.
 #
 # Careful: changing resource_group_name or location asks Azure to recreate
 # everything inside the group.
 
 # worker_edge_ttl_seconds    = 86400
 # worker_browser_ttl_seconds = 3600
+
+# Contact form. The first two are private and have no default. Copy this file to
+# terraform.tfvars (ignored by git) and fill them in there, or export them as
+# TF_VAR_neon_org_id and TF_VAR_contact_to. Never write the real values here.
+
+# From the organization settings in the Neon Console
+# neon_org_id = "org-..."
+
+# The address that receives the messages, without a name
+# contact_to = "you@example.com"
+
+# Optional: the sender. Its domain must be verified in Resend
+# contact_from = "Example <contact@example.com>"
