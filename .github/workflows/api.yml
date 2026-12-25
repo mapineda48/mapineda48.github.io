@@ -1,0 +1,75 @@
+name: Contact API
+
+# This repository is public and so are its logs. Pull requests only build and
+# test, without credentials. A push to main deploys what was tested, and only
+# that job can get an Azure token. There is no stored password: Azure trusts
+# the "contact-api" environment of this repository (OIDC).
+on:
+  pull_request:
+    paths: [ "api/**", ".github/workflows/api.yml" ]
+  push:
+    branches: [ main ]
+    paths: [ "api/**" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Install the locked dependencies, without their scripts
+        run: npm ci --ignore-scripts
+      - name: Build
+        run: npm run build
+      - name: Test
+        run: npm test
+      # A zip of our own keeps the dotfiles that upload-artifact would skip.
+      - name: Package with production dependencies only
+        run: |
+          npm prune --omit=dev --ignore-scripts
+          zip -qr "$RUNNER_TEMP/api.zip" host.json package.json dist node_modules
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: api
+          path: ${{ runner.temp }}/api.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: contact-api
+    concurrency:
+      group: contact-api
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+      # The IDs are not credentials. They are secrets only so that the logs mask them.
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: Azure/functions-action@c5060b3b8bb1ebbcb531abd00c822ecbaa8ea656 # v1.5.7
+        with:
+          app-name: ${{ secrets.FUNCTION_APP_NAME }}
+          package: api.zip

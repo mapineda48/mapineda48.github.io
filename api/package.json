@@ -1,0 +1,21 @@
+{
+  "name": "contact-api",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": { "node": ">=26" },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test",
+    "migrate": "node db/migrate.mjs"
+  },
+  "dependencies": {
+    "@azure/functions": "4.17.1",
+    "@neondatabase/serverless": "1.2.2",
+    "resend": "6.43.2"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3"
+  }
+}
