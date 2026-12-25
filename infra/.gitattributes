@@ -1,0 +1,2 @@
+# Terraform sube worker.js y www/*.html tal cual: con CRLF el plan cambiaria segun el equipo.
+* text=auto eol=lf
