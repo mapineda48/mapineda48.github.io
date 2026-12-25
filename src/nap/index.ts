@@ -146,25 +146,31 @@ export async function startNap(o: Options): Promise<Nap | null> {
   let playing = false;
   let gaps: number[] = [];
   let adapting = true;
-  /** The quality before the last step down, until we know whether the step helped. */
+  /** The quality before stepping down, until we know whether it helped. */
   let before: { maxDpr: number; spacing: number; gap: number } | null = null;
 
-  // Sustained slow frames: first drop resolution, then plant fewer fibres. If a step does not
-  // shorten them the GPU is not what holds them back (a 30 fps cap, say): undo it and stop.
+  // Sustained slow frames: first drop resolution, then plant fewer fibres. If that does not
+  // shorten them, undo it and stop: something else sets the pace, such as a 30 fps cap. No common
+  // cap is slower than 34 ms, so above 40 ms fewer fibres are still worth a try.
   const adapt = (gap: number) => {
     if (gaps.push(gap) < 45) return;
     const median = gaps.sort((a, b) => a - b)[22];
     gaps = [];
+    const thinnest = size.spacing >= maxSpacing;
     if (before && median > before.gap * 0.85) {
-      ({ maxDpr, spacing } = before);
-      adapting = false;
+      if (median < 0.04 || thinnest) {
+        ({ maxDpr, spacing } = before);
+        adapting = false;
+        layout(1.2);
+        return;
+      }
     } else {
       before = null;
-      if (median < 0.026 || (size.dpr <= 1 && size.spacing >= maxSpacing)) return;
-      before = { maxDpr, spacing, gap: median };
-      if (size.dpr > 1) maxDpr = 1;
-      else spacing = Math.min(maxSpacing, size.spacing * 1.3);
     }
+    if (median < 0.026 || (size.dpr <= 1 && thinnest)) return;
+    before ??= { maxDpr, spacing, gap: median };
+    if (size.dpr > 1) maxDpr = 1;
+    else spacing = Math.min(maxSpacing, size.spacing * 1.3);
     layout(1.2);
   };
 
