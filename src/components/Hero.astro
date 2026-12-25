@@ -1,12 +1,14 @@
 ---
 import Mark from './Mark.astro';
-import { contact, translations, type Lang } from '../i18n';
+import Contact from './Contact.astro';
+import { github, linkedin, translations, type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
 }
 
-const t = translations[Astro.props.lang];
+const { lang } = Astro.props;
+const t = translations[lang];
 ---
 
 <main class="stage" data-stage>
@@ -17,16 +19,16 @@ const t = translations[Astro.props.lang];
 
   <header class="top">
     <p class="name" data-calm>Miguel Pineda</p>
-    <a class="lang" href={t.other.path} lang={t.other.lang} hreflang={t.other.lang} data-calm>{t.other.label}</a>
+    <a class="link" href={t.other.path} lang={t.other.lang} hreflang={t.other.lang} data-calm>{t.other.label}</a>
   </header>
 
   <div class="say" data-calm>
     <h1>{t.role}</h1>
     <p class="pitch">{t.pitch}</p>
     <div class="reach">
-      <a class="mail" href={`mailto:${contact.email}`}>{contact.email}</a>
+      <button class="action" type="button" aria-haspopup="dialog" data-write>{t.contact.title}</button>
       <div class="links">
-        {contact.links.map((l) => <a class="link" href={l.href} rel="me noopener">{l.label}</a>)}
+        {[github, linkedin].map((l) => <a class="link" href={l.href} rel="me noopener">{l.label}</a>)}
       </div>
     </div>
   </div>
@@ -39,12 +41,15 @@ const t = translations[Astro.props.lang];
   </button>
 </main>
 
+<Contact lang={lang} />
+
 <script>
   import { startNap } from '../nap';
 
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
   const canvas = stage.querySelector<HTMLCanvasElement>('[data-canvas]')!;
   const button = stage.querySelector<HTMLButtonElement>('[data-motion]')!;
+  const dialog = document.querySelector<HTMLDialogElement>('[data-contact]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   const boot = async () => {
@@ -72,7 +77,7 @@ const t = translations[Astro.props.lang];
 
     let wanted = true;
     const sync = () => {
-      if (!wanted) nap.rest();
+      if (!wanted || dialog.open) nap.rest();
       else if (document.hidden) nap.pause();
       else nap.play();
     };
@@ -87,6 +92,8 @@ const t = translations[Astro.props.lang];
     button.addEventListener('click', () => set(!wanted));
     reduced.addEventListener('change', () => reduced.matches && set(false));
     document.addEventListener('visibilitychange', sync);
+    // The dialog puts the pause button out of reach, so the cloth waits for it to close.
+    new MutationObserver(sync).observe(dialog, { attributeFilter: ['open'] });
     set(!reduced.matches);
   };
 
@@ -188,44 +195,6 @@ const t = translations[Astro.props.lang];
 
   .reach {
     margin-top: 1.9rem;
-    font-weight: 600;
-  }
-
-  .mail {
-    position: relative;
-    margin-left: 0.3em;
-    padding: 0.85rem 1.35em 0.9rem;
-    color: var(--front);
-    font-size: min(1rem, (100vw - 2 * var(--edge)) * 0.065);
-  }
-
-  /* Same lean and corners as the bars of the mark. */
-  .mail::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 4px;
-    background: var(--ink);
-    transform: skewX(-12deg);
-    transition: background-color 0.15s linear;
-  }
-
-  .mail:hover::before {
-    background: var(--back);
-  }
-
-  .link:hover,
-  .lang:hover {
-    text-decoration-thickness: 4px;
-  }
-
-  .link,
-  .lang {
-    padding-block: 0.35rem;
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.25em;
   }
 
   .motion {
@@ -267,7 +236,7 @@ const t = translations[Astro.props.lang];
   }
 
   @media (max-width: 820px), (max-aspect-ratio: 1/1) {
-    /* On a short screen the mark gives way, so that the email stays on it. */
+    /* On a short screen the mark gives way, so that the button stays on it. */
     .stage {
       --mark: min(78vw, 43svh, max(8rem, 100svh - 27.5rem));
     }
