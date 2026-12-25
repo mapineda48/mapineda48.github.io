@@ -1,0 +1,41 @@
+name: Check infrastructure
+
+# Static checks only. This repository is public and so are its logs: no
+# credentials, no state and no "terraform plan" here.
+on:
+  pull_request:
+    paths: [ "infra/**", ".github/workflows/infra.yml" ]
+  push:
+    branches: [ main ]
+    paths: [ "infra/**", ".github/workflows/infra.yml" ]
+
+permissions:
+  contents: read
+
+env:
+  TF_VERSION: "1.17.2"
+  TF_SHA256: e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b
+  CHECKPOINT_DISABLE: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the Worker
+        run: node --test --import ./infra/test/html-modules.mjs infra/test/worker.test.mjs
+      - name: Install Terraform, pinned by hash
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/terraform.zip" "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
+          echo "${TF_SHA256}  $RUNNER_TEMP/terraform.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/terraform.zip" terraform -d "$RUNNER_TEMP/bin"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check format
+        run: terraform -chdir=infra fmt -check -recursive -diff
+      - name: Validate with the locked providers
+        run: |
+          terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
+          terraform -chdir=infra validate
