@@ -1,15 +1,32 @@
-# mapineda48 — AI & Solutions Architect
+# mapineda48.github.io
 
-Personal site of **Miguel Angel Pineda** — AI & Solutions Architect.
+Personal site of Miguel Pineda, full-stack software engineer. One screen, in [English](https://www.mapineda48.com/) and [Spanish](https://www.mapineda48.com/es/).
 
-## Design Strategy
+## The idea
 
-Minimalist nocturnal software-architecture exhibition:
+The background is a piece of cloth: tens of thousands of identical two-faced fibres. None of them knows anything about the logo. The mark appears only because some fibres are combed the other way, against the grain, so their dark side shows. That is the pitch too: AI supplies the material, someone has to give it direction.
 
-- **Palette:** Deep Obsidian Slate (`#0E0F11`), Alabaster Chalk (`#F2F0EB`), and Burnished Amber (`#E08A4B`).
-- **Software-Native Visuals:** Zero unrelated stock or building imagery. Live interactive enterprise AI & multi-tenant system topology in the hero, paired with bespoke interactive architectural plates for `agape.js`, `swisswear`, and `devops`.
-- **Zero JS Render Blocking:** Above-the-fold content renders immediately at full opacity with crisp vector visuals and self-hosted `Archivo Variable`.
-- **Bilingual:** Concise English (`/`) and Spanish (`/es/`) editions on static Astro 5.
+Move the pointer to the right to comb against the grain and write. Move it to the left to brush it back. Click to send a ripple.
+
+## How it works
+
+Plain WebGPU, no graphics library, about 16 KB of JavaScript.
+
+| File | What it does |
+| --- | --- |
+| `src/mark.ts` | The logo: its outline, and the pen strokes that write it |
+| `src/nap/field.ts` | Plants one fibre per cell and works out which way it should lie |
+| `src/nap/shaders.ts` | Compute shader (each fibre is a damped spring) and the ribbon drawing |
+| `src/nap/webgpu.ts` | Device, buffers and pipelines |
+| `src/nap/index.ts` | Pointer, quality control, pause and resize |
+| `src/i18n.ts` | All the copy |
+
+The page adapts when it has to:
+
+- Without WebGPU, or if the GPU is lost, the logo is shown as a static SVG in the same place.
+- With `prefers-reduced-motion`, a single finished frame is drawn.
+- If frames are slow, it lowers the resolution first and then plants fewer fibres.
+- Motion can be paused, and it stops when the tab is hidden.
 
 ## Development
 
@@ -19,10 +36,8 @@ pnpm dev
 pnpm build
 ```
 
-## Deployment
-
-Automatically deployed to GitHub Pages via `.github/workflows/deploy.yml` on push to `main`.
+Pushing to `main` deploys to GitHub Pages.
 
 ## License
 
-MIT
+Code is MIT. The logo and personal assets are not; see [LICENSE](LICENSE).

@@ -1,28 +1,26 @@
 ---
 import '@fontsource-variable/archivo/standard.css';
 import '../styles/global.css';
+import { contact, translations, type Lang } from '../i18n';
 
 interface Props {
-  lang: 'en' | 'es';
-  title: string;
-  description: string;
+  lang: Lang;
 }
 
-const { lang, title, description } = Astro.props;
+const { lang } = Astro.props;
+const t = translations[lang];
+const url = (path: string) => new URL(path, Astro.site).href;
 
-const jsonLd = {
+const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
-  name: 'Miguel Angel Pineda',
+  name: 'Miguel Angel Pineda Vega',
   alternateName: 'mapineda48',
-  jobTitle: lang === 'es' ? 'Arquitecto de Sistemas e IA' : 'AI & Solutions Architect',
-  url: 'https://www.mapineda48.com',
-  email: 'mailto:mapineda48@gmail.com',
-  sameAs: [
-    'https://github.com/mapineda48',
-    'https://linkedin.com/in/mapineda48',
-    'https://twitter.com/mapineda48',
-  ],
+  jobTitle: t.role,
+  url: url('/'),
+  image: url('/og.jpg'),
+  email: `mailto:${contact.email}`,
+  sameAs: contact.links.map((l) => l.href),
 };
 ---
 
@@ -31,25 +29,39 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
     <meta name="author" content="Miguel Angel Pineda Vega" />
-    <meta name="theme-color" content="#0E0F11" />
+    <meta name="theme-color" content="#b4e3cb" />
 
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <link rel="canonical" href={url(t.path)} />
+    <link rel="alternate" hreflang="en" href={url('/')} />
+    <link rel="alternate" hreflang="es" href={url('/es/')} />
+    <link rel="alternate" hreflang="x-default" href={url('/')} />
+
     <meta property="og:type" content="website" />
+    <meta property="og:url" content={url(t.path)} />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:image" content={url('/og.jpg')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      // The fibres will write the mark; keep the static one hidden unless they fail to show up.
+      if ('gpu' in navigator) {
+        document.documentElement.classList.add('awaits-cloth');
+        setTimeout(() => document.documentElement.classList.remove('awaits-cloth'), 5000);
+      }
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>
-    <a class="skip-link" href="#main-content">
-      {lang === 'es' ? 'Ir al contenido' : 'Skip to content'}
-    </a>
-
     <slot />
   </body>
 </html>

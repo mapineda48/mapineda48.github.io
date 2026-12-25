@@ -1,0 +1,13 @@
+---
+import { MARK_BOX, outline } from '../mark';
+
+interface Props {
+  class?: string;
+}
+
+const { x, y, w, h } = MARK_BOX;
+---
+
+<svg class={Astro.props.class} viewBox={`${x} ${y} ${w} ${h}`} fill="currentColor" aria-hidden="true">
+  {outline.map((d) => <path d={d} />)}
+</svg>
