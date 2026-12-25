@@ -29,7 +29,6 @@ const t = translations[Astro.props.lang];
         {contact.links.map((l) => <a class="link" href={l.href} rel="me noopener">{l.label}</a>)}
       </div>
     </div>
-    <p class="place">{t.place}</p>
   </div>
 
   <button class="motion" type="button" data-motion data-pause={t.pause} data-play={t.play} aria-label={t.pause} title={t.pause} hidden>
@@ -216,11 +215,6 @@ const t = translations[Astro.props.lang];
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 0.25em;
-  }
-
-  .place {
-    margin-top: 1.4rem;
-    font-size: 0.95rem;
   }
 
   .motion {
