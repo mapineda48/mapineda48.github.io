@@ -19,6 +19,7 @@ Plain WebGPU, no graphics library, about 16 KB of JavaScript.
 | `src/nap/shaders.ts` | Compute shader (each fibre is a damped spring) and the ribbon drawing |
 | `src/nap/webgpu.ts` | Device, buffers and pipelines |
 | `src/nap/index.ts` | Pointer, quality control, pause and resize |
+| `src/contact/` | The contact form: its endpoint and Turnstile key, the spam check, the dialog |
 | `src/i18n.ts` | All the copy |
 
 The page adapts when it has to:
@@ -35,6 +36,8 @@ pnpm install
 pnpm dev
 pnpm build
 ```
+
+The contact form sends to `https://api.mapineda48.com/contact`. To point it somewhere else in development, set `PUBLIC_CONTACT_ENDPOINT`.
 
 Pushing to `main` deploys to GitHub Pages.
 
