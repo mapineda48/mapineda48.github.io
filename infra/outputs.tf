@@ -1,6 +1,7 @@
 # No keys or connection strings here: any stack that reads this state would copy
 # them into its own plans. Fetch them with az when needed (see README.md).
-# The storage account name is marked sensitive because the CDN hides it.
+# The storage account names are marked sensitive because this repository is
+# public and the CDN hides its own.
 
 output "resource_group_name" {
   description = "Name of the resource group"
@@ -13,7 +14,7 @@ output "resource_group_id" {
 }
 
 output "storage_account_name" {
-  description = "Name of the storage account"
+  description = "Name of the storage account with the private data"
   value       = azurerm_storage_account.main.name
   sensitive   = true
 }
@@ -27,6 +28,12 @@ output "storage_account_id" {
 output "storage_account_primary_blob_endpoint" {
   description = "Primary blob endpoint of the storage account"
   value       = azurerm_storage_account.main.primary_blob_endpoint
+  sensitive   = true
+}
+
+output "cdn_storage_account_name" {
+  description = "Name of the storage account behind the CDN"
+  value       = azurerm_storage_account.cdn.name
   sensitive   = true
 }
 

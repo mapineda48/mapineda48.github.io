@@ -1,0 +1,20 @@
+{
+  "version": "2.0",
+  "functionTimeout": "00:00:30",
+  "extensions": {
+    "http": {
+      "routePrefix": "api"
+    }
+  },
+  "logging": {
+    "logLevel": {
+      "default": "Warning",
+      "Function": "Information"
+    },
+    "applicationInsights": {
+      "httpAutoCollectionOptions": {
+        "enableHttpTriggerExtendedInfoCollection": false
+      }
+    }
+  }
+}

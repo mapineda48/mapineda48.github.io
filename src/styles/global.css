@@ -59,3 +59,51 @@ button {
   outline: 3px solid var(--ink);
   outline-offset: 4px;
 }
+
+/* The one primary action: it has the lean and the corners of the bars of the mark. */
+.action {
+  position: relative;
+  isolation: isolate;
+  margin-left: 0.3em;
+  padding: 0.85rem 1.35em 0.9rem;
+  color: var(--front);
+  font-weight: 600;
+}
+
+.action::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 4px;
+  background: var(--ink);
+  transform: skewX(-12deg);
+  transition: background-color 0.15s linear;
+}
+
+.action:hover::before {
+  background-color: var(--back);
+}
+
+.link {
+  padding-block: 0.35rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.link:hover {
+  text-decoration-thickness: 4px;
+}
+
+/* Colours are forced on backgrounds too, so the shape needs a border. */
+@media (forced-colors: active) {
+  .action {
+    color: ButtonText;
+  }
+
+  .action::before {
+    border: 2px solid ButtonBorder;
+  }
+}
