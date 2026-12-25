@@ -1,12 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Home from '../../components/Home.astro';
-import { translations } from '../../i18n';
-
-const lang = 'es';
-const t = translations[lang];
+import Hero from '../../components/Hero.astro';
 ---
 
-<Layout lang={lang} title={t.meta.title} description={t.meta.description}>
-  <Home t={t} lang={lang} />
+<Layout lang="es">
+  <Hero lang="es" />
 </Layout>

@@ -1,280 +1,262 @@
 ---
-import type { T, Lang } from '../i18n';
-import HeroTopology from './HeroTopology.astro';
+import Mark from './Mark.astro';
+import { contact, translations, type Lang } from '../i18n';
 
 interface Props {
-  t: T;
   lang: Lang;
 }
 
-const { t, lang } = Astro.props;
-const homeHref = lang === 'en' ? '/' : '/es/';
-const otherHref = lang === 'en' ? '/es/' : '/';
+const t = translations[Astro.props.lang];
 ---
 
-<section class="hero-split" aria-label="Introduction">
-  <!-- Left: Nocturnal Editorial Surface (always immediately visible above the fold) -->
-  <div class="hero-pane">
-    <header class="topbar">
-      <a href={homeHref} class="brand">{t.nav.brand}</a>
-      <nav class="nav" aria-label="Primary">
-        <a href="#work" class="nav-link">{t.nav.work}</a>
-        <a href="#contact" class="nav-link">{t.nav.contact}</a>
-        <a
-          href={otherHref}
-          class="lang-link"
-          title={t.nav.langTitle}
-          aria-label={`${t.nav.langSwitch} — ${t.nav.langTitle}`}
-        >
-          {t.nav.langSwitch}
-        </a>
-      </nav>
-    </header>
+<main class="stage" data-stage>
+  <div class="cloth" aria-hidden="true">
+    <div class="mark" data-mark><Mark /></div>
+    <canvas data-canvas></canvas>
+  </div>
 
-    <div class="hero-center">
-      <h1 class="headline">
-        {t.hero.titleLines.map((line, i) => (
-          <span class={`line ${i === 1 ? 'line-accent' : ''}`}>{line}</span>
-        ))}
-      </h1>
-      <p class="statement">{t.hero.statement}</p>
-    </div>
+  <header class="top">
+    <p class="name" data-calm>Miguel Pineda</p>
+    <a class="lang" href={t.other.path} lang={t.other.lang} hreflang={t.other.lang} data-calm>{t.other.label}</a>
+  </header>
 
-    <div class="hero-foot">
-      <ul class="disciplines" aria-label="Disciplines">
-        {t.hero.disciplines.map((d) => <li>{d}</li>)}
-      </ul>
-
-      <div class="hero-meta">
-        <span class="loc">
-          <span class="accent-sq" aria-hidden="true"></span>
-          <span>{t.hero.location}</span>
-        </span>
-        <a href="#contact" class="cta-link">
-          <span>{t.hero.cta}</span>
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
-          >
-            <path d="M3 8h10M9 4l4 4-4 4" stroke-linecap="square" />
-          </svg>
-        </a>
+  <div class="say" data-calm>
+    <h1>{t.role}</h1>
+    <p class="pitch">{t.pitch}</p>
+    <div class="reach">
+      <a class="mail" href={`mailto:${contact.email}`}>{contact.email}</a>
+      <div class="links">
+        {contact.links.map((l) => <a class="link" href={l.href} rel="me noopener">{l.label}</a>)}
       </div>
     </div>
+    <p class="place">{t.place}</p>
   </div>
 
-  <!-- Right: Interactive Enterprise AI & Cloud Architecture Plate -->
-  <div class="hero-stage">
-    <HeroTopology lang={lang} />
-  </div>
-</section>
+  <button class="motion" type="button" data-motion data-pause={t.pause} data-play={t.play} aria-label={t.pause} title={t.pause} hidden>
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z" />
+      <path class="i-play" d="M4.5 2.5v11l9-5.5z" />
+    </svg>
+  </button>
+</main>
+
+<script>
+  import { startNap } from '../nap';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const canvas = stage.querySelector<HTMLCanvasElement>('[data-canvas]')!;
+  const button = stage.querySelector<HTMLButtonElement>('[data-motion]')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  const boot = async () => {
+    await document.fonts.ready;
+    const nap = await startNap({
+      stage,
+      canvas,
+      mark: stage.querySelector('[data-mark]')!,
+      calm: [...stage.querySelectorAll('[data-calm]')],
+      still: reduced.matches,
+      onReady: () => stage.classList.add('is-live'),
+      onFail: () => {
+        stage.classList.remove('is-live');
+        document.documentElement.classList.remove('awaits-cloth');
+        button.hidden = true;
+      },
+    });
+    if (!nap) document.documentElement.classList.remove('awaits-cloth');
+    if (!nap || reduced.matches) return;
+
+    let wanted = true;
+    const sync = () => (wanted && !document.hidden ? nap.play() : nap.pause());
+    const set = (on: boolean) => {
+      wanted = on;
+      button.classList.toggle('is-paused', !on);
+      const label = on ? button.dataset.pause! : button.dataset.play!;
+      button.setAttribute('aria-label', label);
+      button.title = label;
+      sync();
+    };
+    button.hidden = false;
+    button.addEventListener('click', () => set(!wanted));
+    reduced.addEventListener('change', () => reduced.matches && set(false));
+    document.addEventListener('visibilitychange', sync);
+    sync();
+  };
+
+  if ('gpu' in navigator) void boot();
+</script>
 
 <style>
-  .hero-split {
-    min-height: min(100svh, 920px);
+  .stage {
+    position: relative;
+    isolation: isolate;
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    border-bottom: 1px solid var(--rule);
+    grid-template-rows: auto 1fr;
+    min-height: 100svh;
+    padding: var(--edge);
+    overflow: hidden;
+    touch-action: pan-y;
   }
 
-  .hero-pane {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: clamp(1.5rem, 3vw, 2.5rem) var(--pad);
-    background: var(--bg);
+  .cloth,
+  .cloth canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
   }
 
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding-bottom: 1.5rem;
-    border-bottom: 1px solid var(--rule);
+  .cloth {
+    z-index: -1;
   }
 
-  .brand {
-    font-size: 0.94rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    font-variation-settings: 'wdth' 110;
-    color: var(--ink);
+  .cloth canvas {
+    opacity: 0;
+    transition: opacity 0.5s linear;
   }
 
-  .nav {
-    display: inline-flex;
-    align-items: center;
-    gap: clamp(1rem, 2.2vw, 1.85rem);
+  .is-live .cloth canvas {
+    opacity: 1;
   }
 
-  .nav-link {
-    font-size: 0.88rem;
-    color: var(--ink-mid);
-    transition: color 0.2s var(--ease);
+  /* The same box is the static logo and the target the fibres write into. */
+  .mark {
+    position: absolute;
+    right: calc(var(--edge) + 2vw);
+    top: 50%;
+    width: min(44vw, 74svh);
+    translate: 0 -50%;
+    color: var(--back);
   }
 
-  .nav-link:hover {
-    color: var(--ink);
+  :global(.awaits-cloth) .mark {
+    visibility: hidden;
   }
 
-  .lang-link {
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    padding: 0.28rem 0.58rem;
-    border: 1px solid var(--rule-strong);
-    color: var(--ink);
-    transition:
-      background-color 0.2s var(--ease),
-      color 0.2s var(--ease),
-      border-color 0.2s var(--ease);
-  }
-
-  .lang-link:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
-  }
-
-  .hero-center {
-    padding-block: clamp(3rem, 7vh, 5.5rem);
-  }
-
-  .headline {
-    font-size: clamp(2.9rem, 5.8vw, 5.65rem);
-    font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.035em;
-    font-variation-settings: 'wdth' 96;
-    color: var(--ink);
-  }
-
-  .headline .line {
+  .mark :global(svg) {
     display: block;
+    width: 100%;
+    height: auto;
   }
 
-  .headline .line-accent {
-    color: var(--accent);
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-weight: 600;
   }
 
-  .statement {
-    margin-top: clamp(1.5rem, 3vw, 2.25rem);
-    max-width: 36ch;
-    font-size: clamp(1.06rem, 1.45vw, 1.25rem);
-    font-weight: 400;
-    line-height: 1.5;
-    color: var(--ink-mid);
+  .say {
+    align-self: end;
+    width: min(35rem, 100% - 48vw);
+    margin-top: 3rem;
+  }
+
+  h1 {
+    font-size: clamp(2.6rem, 5.4vw, 5.25rem);
+    font-weight: 700;
+    font-variation-settings: 'wdth' 88;
+    line-height: 0.94;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .pitch {
+    max-width: 31.5rem;
+    margin-top: 1.4rem;
+    font-size: clamp(1.06rem, 1.35vw, 1.25rem);
+    line-height: 1.42;
     text-wrap: pretty;
   }
 
-  .hero-foot {
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--rule);
-    display: flex;
-    flex-direction: column;
-    gap: 1.3rem;
-  }
-
-  .disciplines {
-    list-style: none;
+  .reach,
+  .links {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem 1.45rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--ink);
-  }
-
-  .disciplines li {
-    position: relative;
-  }
-
-  .disciplines li:not(:last-child)::after {
-    content: '/';
-    position: absolute;
-    right: -0.84rem;
-    color: var(--ink-muted);
-  }
-
-  .hero-meta {
-    display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
   }
 
-  .loc {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.84rem;
-    color: var(--ink-muted);
-  }
-
-  .accent-sq {
-    width: 7px;
-    height: 7px;
-    background: var(--accent);
-    flex-shrink: 0;
-  }
-
-  .cta-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.74rem 1.3rem;
-    background: var(--ink);
-    color: var(--accent-ink);
-    font-size: 0.85rem;
+  .reach {
+    margin-top: 1.9rem;
     font-weight: 600;
-    letter-spacing: 0.015em;
-    transition:
-      background-color 0.25s var(--ease),
-      color 0.25s var(--ease);
   }
 
-  .cta-link svg {
-    transition: transform 0.25s var(--ease);
-  }
-
-  .cta-link:hover {
-    background: var(--accent);
-    color: var(--accent-ink);
-  }
-
-  .cta-link:hover svg {
-    transform: translateX(3px);
-  }
-
-  .hero-stage {
+  .mail {
     position: relative;
-    border-left: 1px solid var(--rule);
-    background: var(--bg-deep);
-    display: flex;
+    margin-left: 0.3rem;
+    padding: 0.85rem 1.35rem 0.9rem;
+    color: var(--front);
   }
 
-  @media (max-width: 960px) {
-    .hero-split {
-      min-height: auto;
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .hero-stage {
-      border-left: none;
-      border-top: 1px solid var(--rule);
-    }
+  /* Same lean and corners as the bars of the mark. */
+  .mail::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 4px;
+    background: var(--ink);
+    transform: skewX(-12deg);
+    transition: background-color 0.15s linear;
   }
 
-  @media (max-width: 480px) {
-    .nav-link {
-      display: none;
+  .mail:hover::before {
+    background: var(--back);
+  }
+
+  .link:hover,
+  .lang:hover {
+    text-decoration-thickness: 4px;
+  }
+
+  .link,
+  .lang {
+    padding-block: 0.35rem;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.25em;
+  }
+
+  .place {
+    margin-top: 1.4rem;
+    font-size: 0.95rem;
+  }
+
+  .motion {
+    position: absolute;
+    right: calc(var(--edge) - 0.75rem);
+    bottom: calc(var(--edge) - 0.75rem);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .motion[hidden] {
+    display: none;
+  }
+
+  .motion .i-play,
+  .motion.is-paused .i-pause {
+    display: none;
+  }
+
+  .motion.is-paused .i-play {
+    display: inline;
+  }
+
+  @media (max-width: 820px), (max-aspect-ratio: 1/1) {
+    .mark {
+      top: calc(var(--edge) + 3.5rem);
+      right: 50%;
+      width: min(78vw, 43svh);
+      translate: 50% 0;
+    }
+
+    .say {
+      width: min(100%, 35rem);
+      margin-top: calc(min(78vw, 43svh) + 4.5rem);
     }
   }
 </style>

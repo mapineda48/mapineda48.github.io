@@ -3,5 +3,5 @@ import { defineConfig } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://www.mapineda48.de',
+  site: 'https://www.mapineda48.com',
 });
