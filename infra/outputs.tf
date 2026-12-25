@@ -30,26 +30,6 @@ output "storage_account_primary_blob_endpoint" {
   sensitive   = true
 }
 
-output "servicebus_namespace_name" {
-  description = "Name of the Service Bus namespace"
-  value       = azurerm_servicebus_namespace.main.name
-}
-
-output "servicebus_namespace_id" {
-  description = "ID of the Service Bus namespace"
-  value       = azurerm_servicebus_namespace.main.id
-}
-
-output "servicebus_namespace_endpoint" {
-  description = "Service Bus namespace endpoint"
-  value       = azurerm_servicebus_namespace.main.endpoint
-}
-
-output "servicebus_vps_control_queue_name" {
-  description = "Queue name for VPS control events"
-  value       = azurerm_servicebus_queue.vps_control.name
-}
-
 output "container_name" {
   description = "Name of the data blob container"
   value       = azurerm_storage_container.main.name

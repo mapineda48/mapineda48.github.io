@@ -24,13 +24,6 @@ resource "random_string" "deploy_container_suffix" {
   numeric = true
 }
 
-resource "random_string" "servicebus_namespace_suffix" {
-  length  = 8
-  special = false
-  upper   = false
-  numeric = true
-}
-
 # -----------------------------------------------------------------------------
 # Resource Group
 # -----------------------------------------------------------------------------
@@ -38,49 +31,6 @@ resource "azurerm_resource_group" "main" {
   name     = var.resource_group_name
   location = var.location
   tags     = var.tags
-}
-
-# -----------------------------------------------------------------------------
-# Service Bus Namespace (Basic - lowest cost)
-# -----------------------------------------------------------------------------
-resource "azurerm_servicebus_namespace" "main" {
-  name                = "sb-mapineda48-${random_string.servicebus_namespace_suffix.result}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
-
-  sku                 = "Basic"
-  minimum_tls_version = "1.2"
-
-  tags = var.tags
-}
-
-# -----------------------------------------------------------------------------
-# Service Bus Queue: VPS control plane
-# -----------------------------------------------------------------------------
-resource "azurerm_servicebus_queue" "vps_control" {
-  name         = "vps-control"
-  namespace_id = azurerm_servicebus_namespace.main.id
-
-  # Keep defaults minimal for Basic tier.
-}
-
-# Separate policies for least-privilege (send vs listen)
-resource "azurerm_servicebus_queue_authorization_rule" "vps_control_sender" {
-  name     = "vps-control-sender"
-  queue_id = azurerm_servicebus_queue.vps_control.id
-
-  listen = false
-  send   = true
-  manage = false
-}
-
-resource "azurerm_servicebus_queue_authorization_rule" "vps_control_listener" {
-  name     = "vps-control-listener"
-  queue_id = azurerm_servicebus_queue.vps_control.id
-
-  listen = true
-  send   = false
-  manage = false
 }
 
 # -----------------------------------------------------------------------------
