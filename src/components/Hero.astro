@@ -48,25 +48,34 @@ const t = translations[Astro.props.lang];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   const boot = async () => {
-    await document.fonts.ready;
+    const still = reduced.matches;
+    const root = document.documentElement.classList;
     const nap = await startNap({
       stage,
       canvas,
       mark: stage.querySelector('[data-mark]')!,
       calm: [...stage.querySelectorAll('[data-calm]')],
-      still: reduced.matches,
-      onReady: () => stage.classList.add('is-live'),
+      still,
+      written: () => !root.contains('awaits-cloth'),
+      onReady: () => {
+        stage.classList.add('is-live');
+        button.hidden = still;
+      },
       onFail: () => {
         stage.classList.remove('is-live');
-        document.documentElement.classList.remove('awaits-cloth');
+        root.remove('awaits-cloth');
         button.hidden = true;
       },
     });
-    if (!nap) document.documentElement.classList.remove('awaits-cloth');
-    if (!nap || reduced.matches) return;
+    if (!nap) root.remove('awaits-cloth');
+    if (!nap || still) return;
 
     let wanted = true;
-    const sync = () => (wanted && !document.hidden ? nap.play() : nap.pause());
+    const sync = () => {
+      if (!wanted) nap.rest();
+      else if (document.hidden) nap.pause();
+      else nap.play();
+    };
     const set = (on: boolean) => {
       wanted = on;
       button.classList.toggle('is-paused', !on);
@@ -75,11 +84,10 @@ const t = translations[Astro.props.lang];
       button.title = label;
       sync();
     };
-    button.hidden = false;
     button.addEventListener('click', () => set(!wanted));
     reduced.addEventListener('change', () => reduced.matches && set(false));
     document.addEventListener('visibilitychange', sync);
-    sync();
+    set(!reduced.matches);
   };
 
   if ('gpu' in navigator) void boot();
@@ -111,11 +119,12 @@ const t = translations[Astro.props.lang];
 
   .cloth canvas {
     opacity: 0;
-    transition: opacity 0.5s linear;
   }
 
+  /* Fades in, but goes at once: a dead canvas is black. */
   .is-live .cloth canvas {
     opacity: 1;
+    transition: opacity 0.5s linear;
   }
 
   /* The same box is the static logo and the target the fibres write into. */
@@ -151,8 +160,9 @@ const t = translations[Astro.props.lang];
     margin-top: 3rem;
   }
 
+  /* The second limit only matters with a large default font on a narrow screen. */
   h1 {
-    font-size: clamp(2.6rem, 5.4vw, 5.25rem);
+    font-size: min(clamp(2.6rem, 5.4vw, 5.25rem), (100vw - 2 * var(--edge)) * 0.17);
     font-weight: 700;
     font-variation-settings: 'wdth' 88;
     line-height: 0.94;
@@ -183,9 +193,10 @@ const t = translations[Astro.props.lang];
 
   .mail {
     position: relative;
-    margin-left: 0.3rem;
-    padding: 0.85rem 1.35rem 0.9rem;
+    margin-left: 0.3em;
+    padding: 0.85rem 1.35em 0.9rem;
     color: var(--front);
+    font-size: min(1rem, (100vw - 2 * var(--edge)) * 0.065);
   }
 
   /* Same lean and corners as the bars of the mark. */
@@ -225,6 +236,21 @@ const t = translations[Astro.props.lang];
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
+    border-radius: 4px;
+    background: var(--front);
+  }
+
+  /* Inside the button, where no combed cloth can hide it. */
+  .motion:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (forced-colors: active) {
+    .motion {
+      border: 1px solid ButtonBorder;
+      background: ButtonFace;
+      color: ButtonText;
+    }
   }
 
   .motion[hidden] {
@@ -241,16 +267,26 @@ const t = translations[Astro.props.lang];
   }
 
   @media (max-width: 820px), (max-aspect-ratio: 1/1) {
+    /* On a short screen the mark gives way, so that the email stays on it. */
+    .stage {
+      --mark: min(78vw, 43svh, max(8rem, 100svh - 27.5rem));
+    }
+
     .mark {
       top: calc(var(--edge) + 3.5rem);
       right: 50%;
-      width: min(78vw, 43svh);
+      width: var(--mark);
       translate: 50% 0;
     }
 
     .say {
       width: min(100%, 35rem);
-      margin-top: calc(min(78vw, 43svh) + 4.5rem);
+      margin-top: calc(var(--mark) + 4.5rem);
+    }
+
+    /* Room for the pause button at the end of the row. */
+    .links {
+      padding-right: 2.5rem;
     }
   }
 </style>

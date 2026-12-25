@@ -36,8 +36,8 @@ const PAD = 8;
 const MW = MARK_BOX.w + PAD * 2;
 const MH = MARK_BOX.h + PAD * 2;
 
-type Map = { mask: Float32Array; dx: Float32Array; dy: Float32Array; t: Float32Array };
-let map: Map | undefined;
+/** The letter and the bars as pixels, one per logo unit. */
+let ink: { letter: ImageData; bars: ImageData } | undefined;
 
 function spline(points: [number, number][], steps: number) {
   const out: [number, number][] = [];
@@ -57,60 +57,49 @@ function spline(points: [number, number][], steps: number) {
   return out;
 }
 
-/** One cell per logo unit: is it inside the mark, which way does the hand move there, and when. */
-function bake(): Map {
+function rasterise(paths: string[]) {
   const canvas = document.createElement('canvas');
   canvas.width = MW;
   canvas.height = MH;
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   ctx.translate(PAD, PAD);
-  const read = (paths: string[]) => {
-    ctx.clearRect(-PAD, -PAD, MW, MH);
-    for (const d of paths) ctx.fill(new Path2D(d));
-    return ctx.getImageData(0, 0, MW, MH).data;
-  };
-  const letter = read([outline[0]]);
-  const bars = read(outline.slice(1));
+  for (const d of paths) ctx.fill(new Path2D(d));
+  return ctx.getImageData(0, 0, MW, MH);
+}
 
-  const lines = strokes.map((s) => ({ ...s, line: spline(s.points, 6) }));
-  const n = MW * MH;
-  const out: Map = {
-    mask: new Float32Array(n),
-    dx: new Float32Array(n),
-    dy: new Float32Array(n),
-    t: new Float32Array(n),
-  };
+/** The strokes cut into short straight pieces, each with the time the hand enters and leaves it. */
+const cut = (group: typeof strokes) =>
+  group.flatMap(({ points, from, to }) => {
+    const line = spline(points, 6);
+    const last = line.length - 1;
+    return line.slice(0, last).map(([x, y], k) => {
+      const ex = line[k + 1][0] - x;
+      const ey = line[k + 1][1] - y;
+      return { x, y, ex, ey, l: Math.hypot(ex, ey), from: from + (k / last) * (to - from), span: (to - from) / last };
+    });
+  });
+const letterPieces = cut(strokes.slice(0, 4));
+const barPieces = cut(strokes.slice(4));
 
-  for (let i = 0; i < n; i++) {
-    const inLetter = letter[i * 4 + 3];
-    const inBar = bars[i * 4 + 3];
-    const x = (i % MW) - PAD + 0.5;
-    const y = Math.floor(i / MW) - PAD + 0.5;
-    out.mask[i] = Math.max(inLetter, inBar) / 255;
-    const pool = y > 150 && inBar >= inLetter && y > 172 - x * 0.12 ? lines.slice(4) : lines.slice(0, 4);
-    let best = Infinity;
-    for (const s of pool) {
-      const last = s.line.length - 1;
-      for (let k = 0; k < last; k++) {
-        const [ax, ay] = s.line[k];
-        const ex = s.line[k + 1][0] - ax;
-        const ey = s.line[k + 1][1] - ay;
-        const l2 = ex * ex + ey * ey;
-        const u = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / l2));
-        const qx = x - ax - ex * u;
-        const qy = y - ay - ey * u;
-        const dist = qx * qx + qy * qy;
-        if (dist < best) {
-          best = dist;
-          const l = Math.sqrt(l2);
-          out.dx[i] = ex / l;
-          out.dy[i] = ey / l;
-          out.t[i] = s.from + ((k + u) / last) * (s.to - s.from);
-        }
-      }
+/** Which way the hand moves at a point of the logo, and when it gets there. */
+function follow(x: number, y: number, pieces: typeof letterPieces) {
+  let best = Infinity;
+  let near = pieces[0];
+  let along = 0;
+  for (const p of pieces) {
+    const rx = x - p.x;
+    const ry = y - p.y;
+    const u = Math.min(1, Math.max(0, (rx * p.ex + ry * p.ey) / (p.l * p.l)));
+    const qx = rx - p.ex * u;
+    const qy = ry - p.ey * u;
+    const dist = qx * qx + qy * qy;
+    if (dist < best) {
+      best = dist;
+      near = p;
+      along = u;
     }
   }
-  return out;
+  return { dx: near.ex / near.l, dy: near.ey / near.l, time: near.from + along * near.span };
 }
 
 const hash = (n: number) => {
@@ -125,7 +114,10 @@ const smooth = (a: number, b: number, v: number) => {
 
 /** Plants one fibre per cell and tells it which way it should lie. */
 export function plant(plot: Plot): Field {
-  map ??= bake();
+  ink ??= { letter: rasterise([outline[0]]), bars: rasterise(outline.slice(1)) };
+  const letter = ink.letter.data;
+  const bars = ink.bars.data;
+  const alpha = (px: number, py: number) => (Math.floor(py) * MW + Math.floor(px)) * 4 + 3;
   const { spacing, length, mark, calm } = plot;
   const cols = Math.ceil(plot.width / spacing) + 6;
   const rows = Math.ceil(plot.height / spacing) + 6;
@@ -145,7 +137,7 @@ export function plant(plot: Plot): Field {
       for (const b of calm) {
         const dx = Math.max(b.x - x, 0, x - b.x - b.w);
         const dy = Math.max(b.y - y, 0, y - b.y - b.h);
-        quiet = Math.max(quiet, 1 - smooth(0, feather, Math.hypot(dx, dy)));
+        if (dx < feather && dy < feather) quiet = Math.max(quiet, 1 - smooth(0, feather, Math.sqrt(dx * dx + dy * dy)));
       }
 
       data[o] = x;
@@ -155,22 +147,26 @@ export function plant(plot: Plot): Field {
 
       const mx = (x - mark.x) * scale + PAD;
       const my = (y - mark.y) * scale + PAD;
-      const at = (px: number, py: number) => Math.floor(py) * MW + Math.floor(px);
       if (mx < 0 || my < 0 || mx >= MW || my >= MH) continue;
-      const k = at(mx, my);
+      const cx = Math.floor(mx) - PAD + 0.5;
+      const cy = Math.floor(my) - PAD + 0.5;
+      const k = alpha(mx, my);
+      const onBar = cy > 150 && bars[k] >= letter[k] && cy > 172 - cx * 0.12;
+      const hand = follow(cx, cy, onBar ? barPieces : letterPieces);
       // A fibre covers the cloth ahead of its root, so test the mask at its middle.
       const reach = length * 0.45 * scale;
-      const tx = Math.min(MW - 1, Math.max(0, mx + map.dx[k] * reach));
-      const ty = Math.min(MH - 1, Math.max(0, my + map.dy[k] * reach));
+      const tx = Math.min(MW - 1, Math.max(0, mx + hand.dx * reach));
+      const ty = Math.min(MH - 1, Math.max(0, my + hand.dy * reach));
+      const tip = alpha(tx, ty);
       // Lean every stroke a little to the right: against the grain, so its back shows.
-      const dx = map.dx[k] + 0.45;
-      const dy = map.dy[k];
+      const dx = hand.dx + 0.45;
+      const dy = hand.dy;
       const l = Math.hypot(dx, dy) || 1;
       data[o + 4] = dx / l;
       data[o + 5] = dy / l;
-      data[o + 6] = map.mask[at(tx, ty)];
+      data[o + 6] = Math.max(letter[tip], bars[tip]) / 255;
       data[o + 3] *= 1 - data[o + 6];
-      data[o + 7] = map.t[k];
+      data[o + 7] = hand.time;
     }
   }
   return { cols, rows, count: cols * rows, data };

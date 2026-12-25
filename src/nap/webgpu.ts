@@ -27,7 +27,8 @@ export interface Renderer {
   paint(): void;
   settled(): Promise<undefined>;
   destroy(): void;
-  lost: Promise<GPUDeviceLostInfo>;
+  /** Resolves if the device is lost or refuses something: nothing drawn after that can be trusted. */
+  failed: Promise<unknown>;
 }
 
 const SAMPLES = 4;
@@ -37,6 +38,10 @@ export async function createRenderer(canvas: HTMLCanvasElement, palette: Palette
   const adapter = await navigator.gpu?.requestAdapter();
   if (!adapter || adapter.info?.isFallbackAdapter) return null;
   const device = await adapter.requestDevice();
+  const failed = Promise.race([
+    device.lost,
+    new Promise((resolve) => device.addEventListener('uncapturederror', resolve, { once: true })),
+  ]);
   const context = canvas.getContext('webgpu');
   if (!context) return null;
 
@@ -103,7 +108,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, palette: Palette
   };
 
   return {
-    lost: device.lost,
+    failed,
 
     resize(plot, dpr) {
       release();

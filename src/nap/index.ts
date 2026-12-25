@@ -3,7 +3,10 @@ import { palette } from './palette';
 import { createRenderer, type Renderer, type Scene } from './webgpu';
 
 export interface Nap {
+  /** Stops where it is. */
   pause(): void;
+  /** Stops on a finished picture: a half-written mark is completed first. */
+  rest(): void;
   play(): void;
 }
 
@@ -15,6 +18,8 @@ interface Options {
   /** Text that must stay readable. */
   calm: Element[];
   still: boolean;
+  /** True once the static mark has been on screen: the cloth must not write it again. */
+  written(): boolean;
   onReady(): void;
   onFail(): void;
 }
@@ -30,6 +35,8 @@ export async function startNap(o: Options): Promise<Nap | null> {
   }
   if (!renderer) return null;
   const nap = renderer;
+  // The text has its final size only once the font is in.
+  await document.fonts.ready;
 
   const scene: Scene = {
     time: 20,
@@ -43,6 +50,7 @@ export async function startNap(o: Options): Promise<Nap | null> {
   const small = Math.min(innerWidth, innerHeight) < 600;
   let maxDpr = small ? 2 : 1.5;
   let spacing = small ? 2.7 : 3.6;
+  const maxSpacing = small ? 4 : 6;
   const LIMIT = 170_000;
 
   const box = (el: Element, origin: DOMRect): Rect => {
@@ -50,36 +58,68 @@ export async function startNap(o: Options): Promise<Nap | null> {
     return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
   };
 
-  const layout = () => {
+  const measure = () => {
+    const { width: w, height: h } = o.stage.getBoundingClientRect();
+    return {
+      w,
+      h,
+      dpr: Math.min(devicePixelRatio || 1, maxDpr),
+      spacing: Math.max(spacing, Math.sqrt((w * h) / LIMIT)),
+    };
+  };
+  let size = measure();
+
+  let dead = false;
+  const fail = () => {
+    if (dead) return;
+    dead = true;
+    nap.destroy();
+    o.onFail();
+  };
+  nap.failed.then(fail);
+
+  /** Lets the cloth come to rest with nobody touching it. */
+  const settle = (seconds: number) => {
+    scene.brush.force = 0;
+    for (let t = 0; t < seconds; t += STEP) {
+      scene.ring.age += STEP;
+      nap.step(scene, STEP);
+    }
+    nap.paint();
+  };
+
+  /** Plants the cloth again for the current size and quality. */
+  const layout = (seconds: number) => {
+    size = measure();
     const origin = o.stage.getBoundingClientRect();
     const mark = box(o.mark, origin);
-    const s = Math.max(spacing, Math.sqrt((origin.width * origin.height) / LIMIT));
     const plot: Plot = {
-      width: origin.width,
-      height: origin.height,
+      width: size.w,
+      height: size.h,
       mark,
       calm: o.calm.map((el) => box(el, origin)),
-      spacing: s,
+      spacing: size.spacing,
       length: Math.min(19, Math.max(11, mark.w * 0.036)),
     };
     scene.brush.radius = Math.min(78, Math.max(42, mark.w * 0.14));
-    nap.resize(plot, Math.min(devicePixelRatio || 1, maxDpr));
+    try {
+      nap.resize(plot, size.dpr);
+      settle(seconds);
+    } catch {
+      fail();
+    }
   };
 
-  const settle = (seconds: number) => {
-    for (let t = 0; t < seconds; t += STEP) nap.step(scene, STEP);
+  const finish = () => {
+    if (dead || scene.reveal >= WRITE_TIME) return;
+    scene.reveal = WRITE_TIME;
+    settle(1.5);
   };
 
-  layout();
-  let dead = false;
-  nap.lost.then(() => {
-    dead = true;
-    o.onFail();
-  });
-
-  if (o.still) settle(2);
-  nap.paint();
+  layout(o.still ? 2 : 0);
   await nap.settled();
+  if (dead) return null;
+  if (o.written()) finish();
   o.onReady();
 
   // --- pointer -------------------------------------------------------------
@@ -103,8 +143,30 @@ export async function startNap(o: Options): Promise<Nap | null> {
   // --- loop ----------------------------------------------------------------
   let raf = 0;
   let last = 0;
-  let slow = 0;
   let playing = false;
+  let gaps: number[] = [];
+  let adapting = true;
+  /** The quality before the last step down, until we know whether the step helped. */
+  let before: { maxDpr: number; spacing: number; gap: number } | null = null;
+
+  // Sustained slow frames: first drop resolution, then plant fewer fibres. If a step does not
+  // shorten them the GPU is not what holds them back (a 30 fps cap, say): undo it and stop.
+  const adapt = (gap: number) => {
+    if (gaps.push(gap) < 45) return;
+    const median = gaps.sort((a, b) => a - b)[22];
+    gaps = [];
+    if (before && median > before.gap * 0.85) {
+      ({ maxDpr, spacing } = before);
+      adapting = false;
+    } else {
+      before = null;
+      if (median < 0.026 || (size.dpr <= 1 && size.spacing >= maxSpacing)) return;
+      before = { maxDpr, spacing, gap: median };
+      if (size.dpr > 1) maxDpr = 1;
+      else spacing = Math.min(maxSpacing, size.spacing * 1.3);
+    }
+    layout(1.2);
+  };
 
   const frame = (now: number) => {
     if (dead) return;
@@ -113,15 +175,8 @@ export async function startNap(o: Options): Promise<Nap | null> {
     last = now;
     const dt = Math.min(gap, 1 / 30);
 
-    // Sustained slow frames: first drop resolution, then plant fewer fibres.
-    slow = gap > 0.026 && gap < 0.5 ? slow + 1 : Math.max(0, slow - 2);
-    if (slow > 50 && spacing < 6) {
-      slow = 0;
-      if (maxDpr > 1) maxDpr = 1;
-      else spacing *= 1.3;
-      layout();
-      settle(1.2);
-    }
+    if (adapting) adapt(gap);
+    if (dead) return;
 
     const b = scene.brush;
     b.prevX = b.x;
@@ -154,31 +209,42 @@ export async function startNap(o: Options): Promise<Nap | null> {
     if (playing || dead || o.still) return;
     playing = true;
     last = 0;
+    gaps = [];
     raf = requestAnimationFrame(frame);
   };
   const pause = () => {
     playing = false;
     cancelAnimationFrame(raf);
   };
+  const rest = () => {
+    pause();
+    finish();
+  };
 
   let pending = 0;
-  new ResizeObserver(() => {
+  const refit = () => {
     clearTimeout(pending);
     pending = window.setTimeout(() => {
       if (dead) return;
-      const origin = o.stage.getBoundingClientRect();
-      const same =
-        Math.abs(origin.width - lastSize.w) < 1 && Math.abs(origin.height - lastSize.h) < 1;
+      const now = measure();
+      const same = Math.abs(now.w - size.w) < 1 && Math.abs(now.h - size.h) < 1 && now.dpr === size.dpr;
       if (same) return;
-      lastSize = { w: origin.width, h: origin.height };
+      // Frame times from another size say nothing about a step still on trial.
+      if (before) ({ maxDpr, spacing } = before);
+      before = null;
+      gaps = [];
       if (scene.reveal > 0) scene.reveal = Math.max(scene.reveal, WRITE_TIME);
-      layout();
-      settle(1.5);
-      nap.paint();
+      layout(1.5);
     }, 120);
-  }).observe(o.stage);
-  const first = o.stage.getBoundingClientRect();
-  let lastSize = { w: first.width, h: first.height };
+  };
+  new ResizeObserver(refit).observe(o.stage);
+
+  // On a screen with another density the stage keeps its size in CSS pixels, so nothing else tells.
+  const watchDensity = () => {
+    const query = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    query.addEventListener('change', () => (watchDensity(), refit()), { once: true });
+  };
+  watchDensity();
 
   if (!o.still) {
     o.stage.addEventListener('pointermove', move, { passive: true });
@@ -192,5 +258,5 @@ export async function startNap(o: Options): Promise<Nap | null> {
     o.stage.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && leave());
   }
 
-  return { pause, play };
+  return { pause, rest, play };
 }
