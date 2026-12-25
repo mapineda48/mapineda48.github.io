@@ -15,6 +15,10 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "5.29.0"
     }
+    neon = {
+      source  = "neondatabase/neon"
+      version = "0.19.0-beta.5"
+    }
   }
 
   # Settings come from backend.hcl (see backend.hcl.example).
