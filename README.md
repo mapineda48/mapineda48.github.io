@@ -38,6 +38,10 @@ pnpm build
 
 Pushing to `main` deploys to GitHub Pages.
 
+## Infrastructure
+
+DNS, CDN and storage are managed with Terraform in [`infra/`](infra/README.md).
+
 ## License
 
 Code is MIT. The logo and personal assets are not; see [LICENSE](LICENSE).
