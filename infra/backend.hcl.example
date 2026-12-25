@@ -1,4 +1,10 @@
-resource_group_name  = "<your-rg>"
-storage_account_name = "<your-storage>"
-container_name       = "<your-container>"
-key                  = "<your-key>"
+# Copy to backend.hcl (ignored by git).
+resource_group_name  = "<state-resource-group>"
+storage_account_name = "<state-storage-account>"
+container_name       = "<state-container>"
+key                  = "tfstate/core.tfstate"
+
+# Sign in to the state with your own identity instead of the account key.
+# Needs the "Storage Blob Data Contributor" role on the container.
+use_azuread_auth = true
+use_cli          = true

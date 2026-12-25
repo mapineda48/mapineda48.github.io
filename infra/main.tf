@@ -118,6 +118,10 @@ resource "azurerm_storage_account" "main" {
   }
 
   tags = var.tags
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # -----------------------------------------------------------------------------
@@ -127,6 +131,10 @@ resource "azurerm_storage_container" "main" {
   name                  = "data-${random_string.container_suffix.result}"
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Dedicated deploy container for VM runtime artifacts (certs, acme, etc.)
@@ -134,6 +142,10 @@ resource "azurerm_storage_container" "deploy" {
   name                  = "data-${random_string.deploy_container_suffix.result}"
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Public container - kept private for security
@@ -142,41 +154,8 @@ resource "azurerm_storage_container" "public" {
   name                  = "public"
   storage_account_id    = azurerm_storage_account.main.id
   container_access_type = "private"
-}
 
-# -----------------------------------------------------------------------------
-# Cloudflare DNS Zone (optional - only created if cloudflare_zone_name is provided)
-# -----------------------------------------------------------------------------
-resource "cloudflare_zone" "main" {
-  count = var.cloudflare_zone_name != null ? 1 : 0
-  account = {
-    id = var.cloudflare_account_id
+  lifecycle {
+    prevent_destroy = true
   }
-  name = var.cloudflare_zone_name
-  type = "full"
-}
-
-# CNAME record for www subdomain in Cloudflare
-resource "cloudflare_dns_record" "www" {
-  count   = var.cloudflare_zone_name != null && var.dns_www_target != null ? 1 : 0
-  zone_id = cloudflare_zone.main[0].id
-  name    = "www"
-  type    = "CNAME"
-  content = var.dns_www_target
-  ttl     = 3600
-  proxied = false
-  comment = "Managed by Terraform - points to external site"
-}
-
-# CNAME record for CDN subdomain pointing to Azure Blob Storage
-# Cloudflare will act as CDN/proxy for the storage account
-resource "cloudflare_dns_record" "cdn" {
-  count   = var.cloudflare_zone_name != null ? 1 : 0
-  zone_id = cloudflare_zone.main[0].id
-  name    = "cdn"
-  type    = "CNAME"
-  content = azurerm_storage_account.main.primary_blob_host
-  ttl     = 1 # TTL of 1 = Automatic when proxied
-  proxied = true
-  comment = "Managed by Terraform - CDN for Azure Blob Storage"
 }

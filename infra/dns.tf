@@ -1,0 +1,96 @@
+# -----------------------------------------------------------------------------
+# DNS zone
+# -----------------------------------------------------------------------------
+resource "cloudflare_zone" "main" {
+  account = {
+    id = var.cloudflare_account_id
+  }
+  name = var.cloudflare_zone_name
+  type = "full"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# www -> GitHub Pages (this site)
+resource "cloudflare_dns_record" "www" {
+  zone_id = cloudflare_zone.main.id
+  name    = "www"
+  type    = "CNAME"
+  content = var.dns_www_target
+  ttl     = 3600
+  proxied = false
+  comment = "Managed by Terraform - points to external site"
+}
+
+# cdn -> Azure Blob Storage, always answered by the Worker in cloudflare_worker.tf
+resource "cloudflare_dns_record" "cdn" {
+  zone_id = cloudflare_zone.main.id
+  name    = "cdn"
+  type    = "CNAME"
+  content = azurerm_storage_account.main.primary_blob_host
+  ttl     = 1 # Automatic, required when proxied
+  proxied = true
+  comment = "Managed by Terraform - CDN for Azure Blob Storage"
+}
+
+# -----------------------------------------------------------------------------
+# Bare domain -> www
+# 100:: is the IPv6 discard prefix: there is no origin, Cloudflare answers with
+# the redirect before anything is sent there.
+# -----------------------------------------------------------------------------
+resource "cloudflare_dns_record" "apex" {
+  zone_id = cloudflare_zone.main.id
+  name    = var.cloudflare_zone_name
+  type    = "AAAA"
+  content = "100::"
+  ttl     = 1
+  proxied = true
+  comment = "Managed by Terraform - redirected to www"
+}
+
+resource "cloudflare_ruleset" "apex_redirect" {
+  zone_id     = cloudflare_zone.main.id
+  name        = "Redirect bare domain to www"
+  description = "Permanent redirect that keeps the path and the query string"
+  kind        = "zone"
+  phase       = "http_request_dynamic_redirect"
+
+  rules = [
+    {
+      ref         = "apex_to_www"
+      action      = "redirect"
+      expression  = "(http.host eq \"${var.cloudflare_zone_name}\")"
+      description = "Bare domain to www"
+      enabled     = true
+      action_parameters = {
+        from_value = {
+          status_code           = 301
+          preserve_query_string = true
+          target_url = {
+            expression = "concat(\"https://www.${var.cloudflare_zone_name}\", http.request.uri.path)"
+          }
+        }
+      }
+    }
+  ]
+
+  depends_on = [cloudflare_dns_record.apex]
+}
+
+# The zone is no longer optional, so count is gone. Same resources, new address.
+moved {
+  from = cloudflare_zone.main[0]
+  to   = cloudflare_zone.main
+}
+
+moved {
+  from = cloudflare_dns_record.www[0]
+  to   = cloudflare_dns_record.www
+}
+
+moved {
+  from = cloudflare_dns_record.cdn[0]
+  to   = cloudflare_dns_record.cdn
+}

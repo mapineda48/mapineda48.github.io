@@ -1,25 +1,8 @@
-# Example terraform.tfvars file
-# Copy this file to terraform.tfvars and modify the values as needed
+# Optional. Every variable except cloudflare_account_id has a default that
+# matches the live infrastructure, so most changes belong in variables.tf.
+#
+# Careful: changing resource_group_name or location asks Azure to recreate
+# everything inside the group.
 
-location                         = "East US"
-resource_group_name              = "rg-storage-demo"
-storage_account_tier             = "Standard"
-storage_account_replication_type = "LRS"
-
-# Optional: DNS Zone Configuration
-# Uncomment and configure if you want to manage a DNS zone
-# dns_zone_name   = "example.com"
-# dns_www_target  = "username.github.io"
-
-# Optional: custom HTML templates used by the Worker
-# worker_bad_request_html_file    = "www/bad-request.html"
-# worker_forbidden_html_file      = "www/forbidden.html"
-# worker_missing_config_html_file = "www/missing-config.html"
-# worker_origin_fallback_html_file = "www/origin-fallback.html"
-# worker_internal_error_html_file = "www/internal-error.html"
-
-tags = {
-  Environment = "Development"
-  ManagedBy   = "Terraform"
-  Project     = "DevOps Demo"
-}
+# worker_edge_ttl_seconds    = 86400
+# worker_browser_ttl_seconds = 3600

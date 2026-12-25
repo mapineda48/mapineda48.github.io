@@ -22,12 +22,6 @@ variable "storage_account_replication_type" {
   default     = "LRS"
 }
 
-variable "dns_zone_name" {
-  description = "Name of the DNS zone"
-  type        = string
-  default     = "mapineda48.com"
-}
-
 variable "dns_www_target" {
   description = "Target CNAME for www subdomain (e.g., username.github.io)"
   type        = string
@@ -36,14 +30,18 @@ variable "dns_www_target" {
 
 # Cloudflare variables
 variable "cloudflare_account_id" {
-  description = "Cloudflare Account ID (find it in Cloudflare dashboard)"
+  description = "Cloudflare account ID. Set it with TF_VAR_cloudflare_account_id"
   type        = string
-  default     = null
   sensitive   = true
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{32}$", var.cloudflare_account_id))
+    error_message = "The Cloudflare account ID is 32 hexadecimal characters."
+  }
 }
 
 variable "cloudflare_zone_name" {
-  description = "Domain name to manage in Cloudflare (e.g., example.com)"
+  description = "Domain managed in Cloudflare; the CDN lives on its cdn subdomain"
   type        = string
   default     = "mapineda48.com"
 }
@@ -53,6 +51,11 @@ variable "worker_sas_ttl_seconds" {
   description = "SAS token TTL in seconds (how long the token is valid)"
   type        = number
   default     = 120
+
+  validation {
+    condition     = var.worker_sas_ttl_seconds >= 30 && var.worker_sas_ttl_seconds <= 3600
+    error_message = "Keep the SAS between 30 seconds and 1 hour."
+  }
 }
 
 variable "worker_edge_ttl_seconds" {
@@ -65,36 +68,6 @@ variable "worker_browser_ttl_seconds" {
   description = "Browser cache TTL in seconds (Cache-Control max-age)"
   type        = number
   default     = 3600
-}
-
-variable "worker_forbidden_html_file" {
-  description = "Path to the custom 403 HTML file used by the Cloudflare Worker"
-  type        = string
-  default     = "www/forbidden.html"
-}
-
-variable "worker_bad_request_html_file" {
-  description = "Path to the custom 400 HTML file used by the Cloudflare Worker"
-  type        = string
-  default     = "www/bad-request.html"
-}
-
-variable "worker_missing_config_html_file" {
-  description = "Path to the custom missing-config HTML file used by the Cloudflare Worker"
-  type        = string
-  default     = "www/missing-config.html"
-}
-
-variable "worker_origin_fallback_html_file" {
-  description = "Path to the custom origin fallback HTML file used by the Cloudflare Worker"
-  type        = string
-  default     = "www/origin-fallback.html"
-}
-
-variable "worker_internal_error_html_file" {
-  description = "Path to the custom internal error HTML file used by the Cloudflare Worker"
-  type        = string
-  default     = "www/internal-error.html"
 }
 
 variable "tags" {

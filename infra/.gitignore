@@ -38,3 +38,12 @@ terraform.rc
 Thumbs.db
 
 backend.hcl
+
+# Saved plans embed the full state, secrets included
+*tfplan*
+*.plan
+
+# Local credentials
+.env
+.env.*
+!.env.example
