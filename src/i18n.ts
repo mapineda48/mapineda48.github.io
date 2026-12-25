@@ -9,6 +9,7 @@ export const contact = {
 export const translations = {
   en: {
     path: '/',
+    image: '/og.jpg',
     title: 'Miguel Pineda, full-stack software engineer',
     description:
       'Full-stack software engineer in Colombia. I build web applications with TypeScript, .NET and Azure, and answer for what ships.',
@@ -21,6 +22,7 @@ export const translations = {
   },
   es: {
     path: '/es/',
+    image: '/og-es.jpg',
     title: 'Miguel Pineda, desarrollador de software full-stack',
     description:
       'Desarrollador de software full-stack en Colombia. Construyo aplicaciones web con TypeScript, .NET y Azure, y respondo por lo que sale a producción.',
