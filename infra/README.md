@@ -39,6 +39,8 @@ You need Terraform 1.17 and the Azure CLI.
    terraform apply
    ```
 
+To check that the CDN works, open <https://cdn.mapineda48.com/public/hello/hello-world.png>. Terraform uploads that image.
+
 Tests, from the root of the repository:
 
 ```bash
