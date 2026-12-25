@@ -33,7 +33,7 @@ You need Terraform 1.17 and the Azure CLI.
    export CLOUDFLARE_API_TOKEN="..."
    ```
 
-   The token needs Workers Scripts edit on the account, and Zone, Zone Settings, DNS, Workers Routes and Single Redirect edit on the zone.
+   The token needs Workers Scripts and Turnstile edit on the account, and Zone, Zone Settings, DNS, Workers Routes and Single Redirect edit on the zone.
 3. Run it from this folder.
 
    ```bash
@@ -61,19 +61,19 @@ az storage account keys renew --key primary --account-name "$(terraform output -
 terraform apply
 ```
 
-**Destroy everything except the zone.** The zone has `prevent_destroy`: deleting it can change its name servers, and then the domain stops working until they are updated at the registrar. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
+**Destroy everything except the zone and the contact database.** Both have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar. The database is the audit of the contact form. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
 
 ```bash
-mapfile -t targets < <(terraform state list | grep -vx 'cloudflare_zone\.main')
+mapfile -t targets < <(terraform state list | grep -vxE 'cloudflare_zone\.main|neon_project\.contact')
 terraform destroy "${targets[@]/#/-target=}"
 ```
 
 Read the plan before you accept it:
 
-- **Lost for good:** every file in both storage accounts, with its old versions.
-- **Down until you apply again:** the site (`www` and the bare domain), the CDN and the email records.
+- **Lost for good:** every file in the storage accounts, with its old versions, and the secrets in the Key Vault.
+- **Down until you apply again:** the site (`www` and the bare domain), the CDN, the contact form and the email records.
 
-`terraform apply` creates it all again, with new storage names. Then upload the files again; Terraform only uploads the Hello World image. To recreate just the storage, use `-target=azurerm_resource_group.main`: it also takes the Worker and `cdn`, but leaves the site and the email alone.
+`terraform apply` creates it all again, with new names. Then upload the files again (Terraform only uploads the Hello World image) and repeat the steps in "Once, after the first apply". To recreate just the storage, use `-target=azurerm_resource_group.main`: it also takes both Workers, `cdn` and the contact form, but leaves the site and the email alone.
 
 ## Things to know
 
@@ -101,7 +101,7 @@ node --test infra/test/contact-gateway.test.mjs
 
 ### Before the first apply
 
-- Add **Account > Turnstile > Edit** to the Cloudflare token. The permissions listed under Setup cover the rest.
+- Check that the Cloudflare token has every permission listed under Setup.
 - Make sure that your Azure user can assign roles, for example as Owner of the subscription.
 - Create an API key in the Neon Console, and set the two private variables. From now on every plan needs the three. `terraform.tfvars.example` explains how to keep the variables in a file instead.
 
@@ -151,7 +151,7 @@ Run these from this folder, in Bash.
    gh api -X POST "$environment/deployment-branch-policies" --silent -f name=main -f type=branch
 
    terraform output -raw contact_deploy_client_id | gh secret set AZURE_CLIENT_ID --env contact-api
-   terraform output -raw contact_function_app_name | gh secret set AZURE_FUNCTIONAPP_NAME --env contact-api
+   terraform output -raw contact_function_app_name | gh secret set FUNCTION_APP_NAME --env contact-api
    az account show --query tenantId -o tsv | gh secret set AZURE_TENANT_ID --env contact-api
    az account show --query id -o tsv | gh secret set AZURE_SUBSCRIPTION_ID --env contact-api
    ```
