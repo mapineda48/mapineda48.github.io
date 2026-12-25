@@ -2,7 +2,7 @@ export const contact = {
   email: 'mapineda48@gmail.com',
   links: [
     { label: 'GitHub', href: 'https://github.com/mapineda48' },
-    { label: 'LinkedIn', href: 'https://linkedin.com/in/mapineda48' },
+    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/apinedavegamiguel/' },
   ],
 };
 
