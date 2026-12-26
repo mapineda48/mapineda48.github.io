@@ -1,6 +1,6 @@
 /**
  * Contact gateway: takes the contact form on https://api.<domain>/contact and
- * forwards it to the private Azure Function that stores it and sends the email.
+ * forwards it to the Azure Function that stores it and sends the email.
  *
  * The cheap checks come first, so abuse is refused before it costs anything.
  * Every answer has a constant body: nothing the visitor sent, and nothing that
@@ -81,7 +81,7 @@ async function handle(request, env) {
   if (!body) return answer(413, { error: 'too_large' });
 
   const ip = request.headers.get('CF-Connecting-IP');
-  const { success: withinLimit } = await env.RATE_LIMITER.limit({ key: ip ?? 'unknown' });
+  const { success: withinLimit } = await env.RATE_LIMITER.limit({ key: visitorOf(ip) });
   if (!withinLimit) return tooMany();
 
   const input = parseObject(body);
@@ -129,6 +129,28 @@ async function readBody(request) {
     chunks.push(chunk);
   }
   return new Blob(chunks).arrayBuffer();
+}
+
+/**
+ * Who counts as one visitor for the rate limit: an IPv4 address, or the first
+ * half (/64) of an IPv6 one, because the visitor can change the other half at
+ * will. Anything else shares one key. The Function counts addresses the same way.
+ */
+function visitorOf(ip) {
+  if (/^\d+(\.\d+){3}$/.test(ip)) return ip;
+  if (!/^[\da-f:.]+$/i.test(ip) || !URL.canParse(`http://[${ip}]`)) return 'unknown';
+
+  // The URL parser gives every IPv6 address its short form, such as 2001:db8::1.
+  const [start, end] = new URL(`http://[${ip}]`).hostname.slice(1, -1).split('::');
+  const left = start.split(':').filter(Boolean);
+  const right = end?.split(':').filter(Boolean) ?? [];
+  const groups = [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
+
+  // ::ffff:cb00:7107 is 203.0.113.7: an IPv4 address written as IPv6.
+  if (groups.slice(0, 6).join(':') === '0:0:0:0:0:ffff') {
+    return groups.slice(6).map((group) => parseInt(group, 16)).flatMap((n) => [n >> 8, n & 255]).join('.');
+  }
+  return `${groups.slice(0, 4).join(':')}::/64`;
 }
 
 /** Parse a JSON object, or return null if it is anything else. */

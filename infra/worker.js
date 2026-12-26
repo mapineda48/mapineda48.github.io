@@ -26,7 +26,7 @@ const PUBLIC_CONTAINER = 'public';
 const ORIGIN_TIMEOUT_MS = 10_000;
 
 // Short, so a file uploaded right after a 404 shows up soon.
-const NOT_FOUND_TTL_SECONDS = 60;
+const NOT_FOUND_CACHE = 'public, max-age=60';
 
 const FORWARDED_REQUEST_HEADERS = [
   'Range',
@@ -65,6 +65,10 @@ export default {
     const [container, ...blob] = segments;
     if (container !== PUBLIC_CONTAINER) {
       return errorPage(request, 403, forbiddenPage);
+    }
+
+    if (!canBeStored(blob)) {
+      return errorPage(request, 404, notFoundPage, NOT_FOUND_CACHE);
     }
 
     // The path and the query string are the cache key. Allowing one spelling per
@@ -112,7 +116,7 @@ export default {
     }
 
     if (origin.status === 404) {
-      return errorPage(request, 404, notFoundPage, `public, max-age=${NOT_FOUND_TTL_SECONDS}`);
+      return errorPage(request, 404, notFoundPage, NOT_FOUND_CACHE);
     }
 
     if (origin.status === 416) {
@@ -146,15 +150,26 @@ export default {
 /**
  * Split a URL path into decoded segments, or return null if it is malformed.
  * A segment that decodes to a separator or to a dot segment is refused, so a
- * request can never point outside the container it names.
+ * request can never point outside the container it names. Control characters are
+ * refused too, as Azure does.
  */
 function decodePath(pathname) {
   try {
     const segments = pathname.split('/').filter(Boolean).map(decodeURIComponent);
-    return segments.some((s) => s === '.' || s === '..' || /[/\\\0]/.test(s)) ? null : segments;
+    return segments.some((s) => s === '.' || s === '..' || /[/\\\p{Cc}]/u.test(s)) ? null : segments;
   } catch {
     return null;
   }
+}
+
+/**
+ * Names that no blob can have. Azure drops the dots at the end of each segment
+ * before it checks the signature, which then does not match, and that would look
+ * like a fault of ours.
+ * https://learn.microsoft.com/rest/api/storageservices/naming-and-referencing-containers--blobs--and-metadata
+ */
+function canBeStored(blob) {
+  return blob.length <= 254 && blob.join('/').length <= 1024 && !blob.some((s) => s.endsWith('.'));
 }
 
 function pickHeaders(source, names) {

@@ -34,13 +34,14 @@ after(() => { server.closeAllConnections(); server.close(); });
 
 test('Resend gets a plain text email that can be retried and answered', async () => {
   answer = { status: 200, body: { id: 'email-1' } };
-  assert.deepEqual(await mailer.send(contact, never), { kind: 'sent', providerId: 'email-1', detail: null });
+  assert.deepEqual(await mailer.send(contact, true, never), { kind: 'sent', providerId: 'email-1', detail: null });
   const [{ url, headers, body }] = requests;
   assert.equal(url, '/emails');
   assert.equal(headers['idempotency-key'], `contact/${contact.id}`);
   assert.deepEqual(Object.keys(body).sort(), ['from', 'reply_to', 'subject', 'tags', 'text', 'to']);
   assert.deepEqual([body.from, body.to, body.reply_to], ['Web <web@example.com>', 'owner@example.com', 'ana@example.com']);
   assert.deepEqual(body.tags, [{ name: 'source', value: 'contact' }]);
+  assert.match(body.text, /^This is the last email of the day/);
 });
 
 test('a Resend error becomes a short code', async () => {
@@ -53,13 +54,13 @@ test('a Resend error becomes a short code', async () => {
   ];
   for (const [status, body, detail] of cases) {
     answer = { status, body };
-    assert.deepEqual(await mailer.send(contact, never), { kind: 'failed', providerId: null, detail });
+    assert.deepEqual(await mailer.send(contact, false, never), { kind: 'failed', providerId: null, detail });
   }
 });
 
 test('both stop waiting when the signal says so', async () => {
   answer = null;
-  assert.deepEqual(await mailer.send(contact, AbortSignal.timeout(100)), { kind: 'failed', providerId: null, detail: 'timeout' });
+  assert.deepEqual(await mailer.send(contact, false, AbortSignal.timeout(100)), { kind: 'failed', providerId: null, detail: 'timeout' });
   await assert.rejects(database.countRecent(contact, AbortSignal.timeout(100)));
 });
 
@@ -72,10 +73,13 @@ test('Neon gets the values as parameters, never inside the SQL', async () => {
     },
   };
   assert.deepEqual({ ...(await database.countRecent(contact, never)) }, { fromIp: 2, total: 7 });
+  // One IPv6 visitor has a whole /64, and a visitor without an address is not anybody else.
+  for (const ip of ['2001:db8:1:2::7', null]) await database.countRecent({ ...contact, client: { ip } }, never);
   await database.saveMessage(contact, never);
   await database.saveEvent(contact.id, { kind: 'sent', providerId: 'email-1', detail: null }, never);
-  const [count, message, event] = requests.map(({ body }) => body);
-  assert.deepEqual(count.params, [contact.client.ip, contact.id]);
+  const [count, ipv6, unknown, message, event] = requests.map(({ body }) => body);
+  assert.deepEqual(count.params, [contact.id, contact.client.ip, contact.id]);
+  assert.deepEqual([ipv6.params[1], unknown.params[1]], ['2001:db8:1:2::7/64', null]);
   assert.equal(message.params.length, 18);
   assert.deepEqual(event.params, [contact.id, 'sent', 'email-1', null]);
   assert.doesNotMatch(message.query, /Ana|example\.com|203\.0/);
@@ -94,5 +98,5 @@ test('the purge asks the database to apply its own rule', async () => {
 
 test('a missing setting is a failure of that provider, not a crash', async () => {
   await assert.rejects(neonDatabase('').countRecent(contact, never));
-  await assert.rejects(resendMailer({ apiKey: '', from: '', to: '' }).send(contact, never));
+  await assert.rejects(resendMailer({ apiKey: '', from: '', to: '' }).send(contact, false, never));
 });

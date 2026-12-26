@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { isIP, SocketAddress } from 'node:net';
 
 export interface Client {
   ip: string | null;
@@ -36,6 +36,9 @@ const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 const CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 const CONTROLS_BUT_TAB_AND_NEWLINE = /[^\P{Cc}\t\n]/gu;
 
+// They show a line in another order than it has. The joiners that real names use are not here.
+const BIDI = /\p{Bidi_Control}/gu;
+
 const MAX_INT4 = 2_147_483_647;
 
 /** Validates the body from the gateway. `invalid` has the names of the fields that failed. */
@@ -44,7 +47,7 @@ export function parseContact(body: string): { contact: Contact } | { invalid: st
   if (!input) return { invalid: [] };
 
   const id = string(input.id);
-  const name = string(input.name);
+  const name = string(input.name).replace(BIDI, '').trim();
   const email = string(input.email);
   // PostgreSQL cannot store a NUL. Left in, it would keep the message out of the audit and the limits.
   const message = string(input.message).replace(CONTROLS_BUT_TAB_AND_NEWLINE, '').trim();
@@ -64,10 +67,9 @@ export function parseContact(body: string): { contact: Contact } | { invalid: st
 
 /** Client data only helps to follow up: whatever is not usable becomes null, it never fails. */
 function parseClient(input: Record<string, unknown>): Client {
-  const { ip, asn } = input;
+  const { asn } = input;
   return {
-    // PostgreSQL has no IPv6 zones ("fe80::1%eth0"), although Node accepts them.
-    ip: typeof ip === 'string' && isIP(ip) && !ip.includes('%') ? ip : null,
+    ip: address(input.ip),
     asn: Number.isInteger(asn) && Number(asn) >= 0 && Number(asn) <= MAX_INT4 ? Number(asn) : null,
     userAgent: line(input.userAgent, 512),
     country: line(input.country, 64),
@@ -100,10 +102,19 @@ function string(value: unknown): string {
   return typeof value === 'string' ? value.toWellFormed().trim() : '';
 }
 
+/** A valid IP address, or null. */
+function address(value: unknown): string | null {
+  // PostgreSQL has no IPv6 zones ("fe80::1%eth0"), although Node accepts them.
+  if (typeof value !== 'string' || value.includes('%') || !isIP(value)) return null;
+  if (isIP(value) === 4) return value;
+  // An IPv4 address can be written as IPv6 (::ffff:203.0.113.7). For the limits it is still IPv4.
+  return new SocketAddress({ address: value, family: 'ipv6' }).address.replace(/^::ffff:(?=\d+\.)/, '');
+}
+
 /** One line of at most `max` characters, or null when there is nothing left. */
 function line(value: unknown, max: number): string | null {
   // Cutting can split a surrogate pair, so it comes before toWellFormed (inside string).
   return typeof value === 'string'
-    ? string(value.replace(CONTROLS, ' ').trimStart().slice(0, max)) || null
+    ? string(value.replace(BIDI, '').replace(CONTROLS, ' ').trimStart().slice(0, max)) || null
     : null;
 }
