@@ -1,5 +1,5 @@
 // Applies db/migrations/*.sql in order, each one in its own transaction.
-// Usage: DATABASE_URL_OWNER=<direct URI of the owner role> npm run migrate
+// Usage: DATABASE_URL_OWNER=<direct URI of the owner role> pnpm migrate
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { Client } from '@neondatabase/serverless';

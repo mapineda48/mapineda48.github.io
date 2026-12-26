@@ -14,12 +14,12 @@ If the database is down the email is still sent. If the email fails the answer i
 
 ## Development
 
-Node 26 and npm, only inside this folder (the site at the root uses pnpm).
+Node 26 and pnpm. This folder has its own lock file and version of pnpm: installing at the root does not install it, and the reverse.
 
 ```bash
-npm ci --ignore-scripts
-npm run build
-npm test
+pnpm install --frozen-lockfile
+pnpm build
+pnpm test
 ```
 
 To run it locally, copy `local.settings.json.example` to `local.settings.json`, which git ignores, and use `func start` from Azure Functions Core Tools.
@@ -30,12 +30,14 @@ To run it locally, copy `local.settings.json.example` to `local.settings.json`, 
 
 A push to `main` that touches this folder runs [`api.yml`](../.github/workflows/api.yml). It needs an environment called `contact-api`, limited to `main`, with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `FUNCTION_APP_NAME`. Migrations are not part of it: apply them first.
 
+The package is a zip with the production dependencies. The links that pnpm normally makes in `node_modules` would break there, so `.npmrc` asks for real files (`node-linker=hoisted`), and the workflow checks that the package loads on its own before it can be deployed.
+
 ## Migrations
 
 Files in `db/migrations/` are applied in order, once each. Never edit one that was already applied: add another.
 
 ```bash
-DATABASE_URL_OWNER='<direct URI of the owner role, not the pooled one>' npm run migrate
+DATABASE_URL_OWNER='<direct URI of the owner role, not the pooled one>' pnpm migrate
 ```
 
 ## The password of `app_writer`
