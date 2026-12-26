@@ -148,7 +148,8 @@ resource "azurerm_storage_container" "main" {
   container_access_type = "private"
 }
 
-# Dedicated deploy container for VM runtime artifacts (certs, acme, etc.)
+# From the old devops repository, for a server that is not managed here. Nothing
+# in this repository reads it or writes to it.
 resource "azurerm_storage_container" "deploy" {
   name                  = "data-${random_string.deploy_container_suffix.result}"
   storage_account_id    = azurerm_storage_account.main.id
