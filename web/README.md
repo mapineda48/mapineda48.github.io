@@ -40,3 +40,5 @@ pnpm build
 ```
 
 The contact form sends to `https://api.mapineda48.com/contact`. To point it somewhere else in development, set `PUBLIC_CONTACT_ENDPOINT`.
+
+Astro brings svgo, which this site does not use, and svgo asks for versions of two packages with known vulnerabilities. The `overrides` in `package.json` put patched ones in their place. Remove them when `pnpm audit` is clean without them.
