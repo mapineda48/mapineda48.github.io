@@ -36,6 +36,9 @@ const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]/u;
 const CONTROLS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 const CONTROLS_BUT_TAB_AND_NEWLINE = /[^\P{Cc}\t\n]/gu;
 
+// They show a line in another order than it has. The joiners that real names use are not here.
+const BIDI = /\p{Bidi_Control}/gu;
+
 const MAX_INT4 = 2_147_483_647;
 
 /** Validates the body from the gateway. `invalid` has the names of the fields that failed. */
@@ -44,7 +47,7 @@ export function parseContact(body: string): { contact: Contact } | { invalid: st
   if (!input) return { invalid: [] };
 
   const id = string(input.id);
-  const name = string(input.name);
+  const name = string(input.name).replace(BIDI, '').trim();
   const email = string(input.email);
   // PostgreSQL cannot store a NUL. Left in, it would keep the message out of the audit and the limits.
   const message = string(input.message).replace(CONTROLS_BUT_TAB_AND_NEWLINE, '').trim();
@@ -112,6 +115,6 @@ function address(value: unknown): string | null {
 function line(value: unknown, max: number): string | null {
   // Cutting can split a surrogate pair, so it comes before toWellFormed (inside string).
   return typeof value === 'string'
-    ? string(value.replace(CONTROLS, ' ').trimStart().slice(0, max)) || null
+    ? string(value.replace(BIDI, '').replace(CONTROLS, ' ').trimStart().slice(0, max)) || null
     : null;
 }

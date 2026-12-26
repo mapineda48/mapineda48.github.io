@@ -1,8 +1,9 @@
 import type { Contact } from './validation.ts';
 
 /**
- * Plain text: the message first, then who wrote it. There is no time in it on
- * purpose: Resend rejects a retry whose content differs from the first one.
+ * Plain text: first who wrote it, then the message, which can say anything but
+ * cannot pass for what is above the line. There is no time in it on purpose:
+ * Resend rejects a retry whose content differs from the first one.
  */
 export function composeEmail({ id, name, email, message, lang, client }: Contact, last: boolean) {
   const place = join(', ', client.city, client.region, client.country);
@@ -26,7 +27,7 @@ export function composeEmail({ id, name, email, message, lang, client }: Contact
 
   return {
     subject: `[mapineda48.com] Message from ${name}`,
-    text: [...notice, message, '', '---', ...details, ''].join('\n'),
+    text: [...notice, ...details, '', '---', '', message, ''].join('\n'),
   };
 }
 

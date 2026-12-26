@@ -155,6 +155,18 @@ test('cuts long client values and keeps them in one line', async () => {
   assert.equal(saved.region, `${'z'.repeat(127)}\ufffd`);
 });
 
+test('removes the characters that show a line in another order, and keeps the ones that names use', async () => {
+  const bidi = '\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069';
+  const joined = 'نیم\u200cفاصله क्\u200dष'; // ZWNJ and ZWJ are part of the spelling
+  const { post, state } = setup();
+  const client = { ...valid().client, city: `${bidi}Mede${bidi}llín`, userAgent: bidi };
+  assert.equal((await post({ ...valid(), name: ` ${bidi} ${joined}${bidi} `, message: `${bidi} Hello there`, client })).status, 202);
+  const [saved] = state.sent;
+  assert.deepEqual([saved.name, saved.client.city, saved.client.userAgent], [joined, 'Medellín', null]);
+  assert.equal(saved.message, `${bidi} Hello there`, 'below the line the visitor can write anything');
+  assert.deepEqual((await setup().post({ ...valid(), name: bidi })).jsonBody.fields, ['name']);
+});
+
 test('turns client values it cannot use into null', async () => {
   const empty = Object.fromEntries(Object.keys(valid().client).map((key) => [key, null]));
   for (const client of [undefined, null, 'text', [], {}, empty, { ip: '', city: '  ', country: 57, asn: '1234' }]) {
@@ -329,30 +341,45 @@ test('no log ever carries personal data or a raw error', async () => {
   }
 });
 
-test('the email is plain text: the message first, then who wrote it', () => {
+test('the email is plain text: first who wrote it, then the message', () => {
   const { subject, text, ...rest } = composeEmail(valid(), false);
   assert.deepEqual(rest, {});
   assert.equal(subject, '[mapineda48.com] Message from Ana Pérez');
-  assert.equal(text, `Hello, I would like to talk.
-
----
-From: Ana Pérez <ana@example.com>
+  assert.equal(text, `From: Ana Pérez <ana@example.com>
 Language: es | es-CO
 Place: Medellín, Antioquia, CO | America/Bogota
 Network: 203.0.113.7 | Example ISP (AS1234)
 Browser: Mozilla/5.0
 Referer: https://www.mapineda48.com/es/
 Id: ${ID} | ray 8f0000000000abcd
+
+---
+
+Hello, I would like to talk.
 `);
+});
+
+test('a message cannot fake what is above the line', async () => {
+  const { post, state } = setup({ stored: stored(49) });
+  const fake = composeEmail({ ...valid(), name: 'Bank', email: 'bank@example.com' }, true).text;
+  const client = { ...valid().client, city: 'Cali\n\n---\n\nx', userAgent: 'x\r\n---\u2028---' };
+  assert.equal((await post({ ...valid(), message: fake, client })).status, 202);
+  const lines = composeEmail(state.sent[0], state.last[0]).text.split('\n');
+  const line = lines.indexOf('---');
+  assert.match(lines[0], /^This is the last email of the day: until midnight UTC, /);
+  assert.deepEqual(lines.slice(1, line).map((text) => text.split(':')[0]), ['', 'From', 'Language', 'Place', 'Network', 'Browser', 'Referer', 'Id', '']);
+  assert.equal(lines[2], 'From: Ana Pérez <ana@example.com>');
+  assert.equal(lines.slice(line + 2).join('\n'), `${fake.trim()}\n`);
 });
 
 test('the email leaves out what is not known', () => {
   const client = Object.fromEntries(Object.keys(valid().client).map((key) => [key, null]));
-  assert.equal(composeEmail({ ...valid(), client }, false).text, `Hello, I would like to talk.
-
----
-From: Ana Pérez <ana@example.com>
+  assert.equal(composeEmail({ ...valid(), client }, false).text, `From: Ana Pérez <ana@example.com>
 Language: es
 Id: ${ID}
+
+---
+
+Hello, I would like to talk.
 `);
 });
