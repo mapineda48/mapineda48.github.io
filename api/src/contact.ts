@@ -2,7 +2,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { parseContact, type Contact } from './validation.ts';
 
 const MAX_PER_IP_AND_HOUR = 5;
-const MAX_PER_DAY = 50;
+// After 50 messages, the rest of the day is only stored: a flood does not close the form to others.
+const MAX_EMAILS_PER_DAY = 50;
+const MAX_STORED_PER_DAY = 500;
+// Emails sent while the database cannot count them.
+const MAX_UNCOUNTED_PER_DAY = 20;
 
 // The gateway sends at most 16 KB from the browser plus the client data.
 const MAX_BODY_BYTES = 64 * 1024;
@@ -13,7 +17,8 @@ const DATABASE_MS = 3_000;
 const MAIL_MS = 8_000;
 
 export interface DeliveryEvent {
-  kind: 'sent' | 'failed';
+  /** `held` is a message that was only stored: the day already had all its emails. */
+  kind: 'sent' | 'failed' | 'held';
   /** The id Resend gave to the email. */
   providerId: string | null;
   /** Why it failed: a short code, never the provider's own message. */
@@ -21,7 +26,10 @@ export interface DeliveryEvent {
 }
 
 export interface Database {
-  /** Messages already stored, not counting this one, so that a retry is not blocked by itself. */
+  /**
+   * Messages stored before this one: from the same visitor in an hour, and from everybody since
+   * midnight UTC. A retry gets the numbers of the first time, so it is not blocked by itself.
+   */
   countRecent(contact: Contact, signal: AbortSignal): Promise<{ fromIp: number; total: number }>;
   saveMessage(contact: Contact, signal: AbortSignal): Promise<void>;
   saveEvent(id: string, event: DeliveryEvent, signal: AbortSignal): Promise<void>;
@@ -30,13 +38,16 @@ export interface Database {
 }
 
 export interface Mailer {
-  send(contact: Contact, signal: AbortSignal): Promise<DeliveryEvent>;
+  /** `last` says that it is the last email of the day. */
+  send(contact: Contact, last: boolean, signal: AbortSignal): Promise<DeliveryEvent>;
 }
 
 export interface Deps {
   gatewaySecret: string;
   database: Database;
   mailer: Mailer;
+  /** Takes one of the emails allowed while the database cannot count. False when none is left. */
+  takeUncounted(): boolean;
   /** The clock: a signal that aborts after `ms`. */
   timeout(ms: number): AbortSignal;
   /** Only the id and the outcome. Personal data never goes to the logs. */
@@ -44,7 +55,7 @@ export interface Deps {
 }
 
 export async function handleContact(request: Pick<Request, 'headers' | 'text'>, deps: Deps) {
-  const { database, mailer, timeout, log } = deps;
+  const { database, mailer, takeUncounted, timeout, log } = deps;
 
   if (!isGateway(request.headers.get('x-gateway-secret'), deps.gatewaySecret)) {
     return { status: 404 };
@@ -65,25 +76,36 @@ export async function handleContact(request: Pick<Request, 'headers' | 'text'>, 
   const { id } = contact;
 
   // The database is the audit, not the delivery: when it fails, the email is still sent.
-  try {
-    const recent = await database.countRecent(contact, timeout(DATABASE_MS));
-    if (recent.fromIp >= MAX_PER_IP_AND_HOUR || recent.total >= MAX_PER_DAY) {
-      log(id, 'rate');
-      return { status: 429, jsonBody: { error: 'rate' } };
-    }
-  } catch (error) {
+  const recent = await database.countRecent(contact, timeout(DATABASE_MS)).catch((error) => {
     log(id, `limits_unavailable:${databaseCode(error)}`);
+    return null;
+  });
+  if (recent && (recent.fromIp >= MAX_PER_IP_AND_HOUR || recent.total >= MAX_STORED_PER_DAY)) {
+    log(id, 'rate');
+    return { status: 429, jsonBody: { error: 'rate' } };
   }
 
+  let stored = false;
   try {
     await database.saveMessage(contact, timeout(DATABASE_MS));
+    stored = true;
   } catch (error) {
     log(id, `message_not_saved:${databaseCode(error)}`);
   }
 
-  const event = await mailer
-    .send(contact, timeout(MAIL_MS))
-    .catch((): DeliveryEvent => ({ kind: 'failed', providerId: null, detail: 'unexpected' }));
+  // A message that is not stored does not count for the day, so that limit would never be reached.
+  const total = recent && stored ? recent.total : null;
+  if (total === null && !takeUncounted()) {
+    log(id, 'uncounted_limit');
+    return { status: 502, jsonBody: { error: 'unavailable' } };
+  }
+
+  const event: DeliveryEvent =
+    total !== null && total >= MAX_EMAILS_PER_DAY
+      ? { kind: 'held', providerId: null, detail: null }
+      : await mailer
+          .send(contact, total === MAX_EMAILS_PER_DAY - 1, timeout(MAIL_MS))
+          .catch(() => ({ kind: 'failed', providerId: null, detail: 'unexpected' }));
   log(id, event.detail ? `${event.kind}:${event.detail}` : event.kind);
 
   try {
@@ -92,9 +114,20 @@ export async function handleContact(request: Pick<Request, 'headers' | 'text'>, 
     log(id, `event_not_saved:${databaseCode(error)}`);
   }
 
-  return event.kind === 'sent'
-    ? { status: 202, jsonBody: { ok: true } }
-    : { status: 502, jsonBody: { error: 'unavailable' } };
+  return event.kind === 'failed'
+    ? { status: 502, jsonBody: { error: 'unavailable' } }
+    : { status: 202, jsonBody: { ok: true } };
+}
+
+/** Makes a `takeUncounted`. The count is in memory: each instance has its own, and loses it when it stops. */
+export function uncountedEmails(today = () => new Date().toISOString().slice(0, 10)): () => boolean {
+  let day = '';
+  let taken = 0;
+  return () => {
+    const now = today();
+    if (now !== day) [day, taken] = [now, 0];
+    return taken++ < MAX_UNCOUNTED_PER_DAY;
+  };
 }
 
 /** Compares hashes, so that neither the time nor the length says anything. No secret, no entry. */

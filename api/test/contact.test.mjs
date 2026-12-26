@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { handleContact } from '../src/contact.ts';
+import { handleContact, uncountedEmails } from '../src/contact.ts';
 import { composeEmail } from '../src/email.ts';
 
 const SECRET = 'a-secret-only-for-tests';
@@ -24,7 +24,7 @@ const emailOf = (length) => 'a@'.concat(`${'x'.repeat(60)}.`.repeat(4)).padEnd(l
 /** A database, a mailer and a log in memory. `broken` has the error of each call that fails. */
 function setup({ stored = [], broken = {} } = {}) {
   const messages = new Map(stored.map((message) => [message.id, message]));
-  const state = { messages, events: [], sent: [], logs: [], calls: [] };
+  const state = { messages, events: [], sent: [], last: [], logs: [], calls: [] };
 
   const call = async (name, run) => {
     state.calls.push(name);
@@ -36,8 +36,9 @@ function setup({ stored = [], broken = {} } = {}) {
     gatewaySecret: SECRET,
     database: {
       countRecent: ({ id, client }) => call('countRecent', () => {
-        const others = [...messages.values()].filter((message) => message.id !== id);
-        return { fromIp: others.filter((message) => message.client.ip === client.ip).length, total: others.length };
+        const all = [...messages.values()];
+        const before = messages.has(id) ? all.slice(0, all.findIndex((message) => message.id === id)) : all;
+        return { fromIp: before.filter((message) => message.client.ip === client.ip).length, total: before.length };
       }),
       saveMessage: (contact) => call('saveMessage', () => {
         if (!messages.has(contact.id)) messages.set(contact.id, contact);
@@ -45,11 +46,13 @@ function setup({ stored = [], broken = {} } = {}) {
       saveEvent: (id, event) => call('saveEvent', () => void state.events.push({ id, ...event })),
     },
     mailer: {
-      send: (contact) => call('send', () => {
+      send: (contact, last) => call('send', () => {
         state.sent.push(contact);
+        state.last.push(last);
         return { kind: 'sent', providerId: `email-for-${contact.id}`, detail: null };
       }),
     },
+    takeUncounted: uncountedEmails(),
     timeout: () => new AbortController().signal,
     log: (id, outcome) => state.logs.push({ id, outcome }),
   };
@@ -162,7 +165,12 @@ test('turns client values it cannot use into null', async () => {
 });
 
 test('the IP is a valid address or null, and the ASN fits its column', async () => {
-  const cases = [['2001:db8::1', '2001:db8::1'], ['999.1.1.1', null], ['203.0.113.7/24', null], ["1'; drop table x", null], ['fe80::1%eth0', null]];
+  const cases = [
+    ['2001:db8:1:2:a:b:c:d', '2001:db8:1:2:a:b:c:d'], ['2001:db8::1', '2001:db8::1'],
+    ['::ffff:203.0.113.7', '203.0.113.7'], ['::FFFF:cb00:7107', '203.0.113.7'], ['0:0:0:0:0:ffff:cb00:7107', '203.0.113.7'],
+    ['999.1.1.1', null], ['203.0.113.7/24', null], ['2001:db8::1/64', null], ["1'; drop table x", null], ['fe80::1%eth0', null],
+    [['203.0.113.7'], null],
+  ];
   for (const [ip, expected] of cases) {
     const { post, state } = setup();
     await post({ ...valid(), client: { ip } });
@@ -189,18 +197,47 @@ test('allows 5 messages per IP and hour', async () => {
   assert.deepEqual([state.calls, state.logs], [['countRecent'], [{ id: ID, outcome: 'rate' }]]);
 });
 
-test('allows 50 messages per day in total', async () => {
-  assert.equal((await setup({ stored: stored(49) }).post()).status, 202);
-  assert.equal((await setup({ stored: stored(50) }).post()).status, 429);
+test('sends 50 emails per day, and the last one says so', async () => {
+  for (const [count, last] of [[0, false], [48, false], [49, true]]) {
+    const { post, state } = setup({ stored: stored(count) });
+    assert.equal((await post()).status, 202);
+    assert.deepEqual([state.sent.length, state.last], [1, [last]]);
+  }
+});
+
+test('after 50 messages in a day it only stores them, and answers the same', async () => {
+  for (const count of [50, 499]) {
+    const { post, state } = setup({ stored: stored(count) });
+    assert.deepEqual(await post(), { status: 202, jsonBody: { ok: true } });
+    assert.deepEqual(state.calls, ['countRecent', 'saveMessage', 'saveEvent']);
+    assert.deepEqual(state.messages.get(ID), valid());
+    assert.deepEqual(state.events, [{ id: ID, kind: 'held', providerId: null, detail: null }]);
+    assert.deepEqual(state.logs, [{ id: ID, outcome: 'held' }]);
+  }
+});
+
+test('refuses more than 500 messages per day', async () => {
+  const { post, state } = setup({ stored: stored(500) });
+  assert.deepEqual(await post(), { status: 429, jsonBody: { error: 'rate' } });
+  assert.deepEqual([state.calls, state.messages.size], [['countRecent'], 500]);
+});
+
+test('a message that could not be stored is never held: it goes by email', async () => {
+  const { post, state } = setup({ stored: stored(50), broken: { saveMessage: new Error('disk full') } });
+  assert.equal((await post()).status, 202);
+  assert.deepEqual([state.sent.length, state.last, state.events[0].kind], [1, [false], 'sent']);
 });
 
 test('a retry with the same id is stored once and not blocked by itself', async () => {
-  const { post, state } = setup({ stored: stored(4, valid().client.ip) });
+  const { post, state } = setup({ stored: [...stored(4, valid().client.ip), ...stored(49).slice(4)] });
   assert.equal((await post()).status, 202);
+  // Another message in between does not turn the retry into another email.
+  state.messages.set('later', { id: 'later', client: { ip: valid().client.ip } });
   assert.equal((await post()).status, 202);
-  assert.equal(state.messages.size, 5);
+  assert.equal(state.messages.size, 51);
   // Same content, so that Resend recognizes it by its idempotency key.
-  assert.deepEqual(composeEmail(state.sent[0]), composeEmail(state.sent[1]));
+  assert.deepEqual(state.last, [true, true]);
+  assert.deepEqual(composeEmail(state.sent[0], state.last[0]), composeEmail(state.sent[1], state.last[1]));
 });
 
 test('still sends the email when the database is down, and logs it', async () => {
@@ -211,6 +248,27 @@ test('still sends the email when the database is down, and logs it', async () =>
   assert.deepEqual(state.logs.map(({ outcome }) => outcome), [
     'limits_unavailable:57P01', 'message_not_saved:unreachable', 'sent', 'event_not_saved:57P01',
   ]);
+});
+
+test('sends at most 20 emails a day that the database does not count', async () => {
+  const down = new Error('fetch failed');
+  // A database that reads but cannot write, a full one for example, would never reach the limit of the day.
+  for (const broken of [{ countRecent: down, saveMessage: down }, { countRecent: down }, { saveMessage: down }]) {
+    const { post, state, deps } = setup({ broken });
+    let today = '2026-12-31';
+    deps.takeUncounted = uncountedEmails(() => today);
+    for (let n = 0; n < 20; n++) assert.equal((await post()).status, 202);
+    assert.deepEqual(await post(), { status: 502, jsonBody: { error: 'unavailable' } });
+    assert.deepEqual([state.sent.length, state.logs.at(-1)], [20, { id: ID, outcome: 'uncounted_limit' }]);
+    today = '2027-01-01';
+    assert.equal((await post()).status, 202);
+  }
+});
+
+test('the emails that the database counts do not use up the others', async () => {
+  const { post, deps } = setup();
+  deps.takeUncounted = () => assert.fail('it was counted');
+  assert.equal((await post()).status, 202);
 });
 
 test('answers 502 when the email fails, and the message stays in the audit', async () => {
@@ -257,9 +315,11 @@ test('no log ever carries personal data or a raw error', async () => {
     await post({ ...valid(), extra: 'x'.repeat(70_000) });
     logs.push(...state.logs);
   }
-  const limited = setup({ stored: stored(5, client.ip) });
-  await limited.post();
-  logs.push(...limited.state.logs);
+  for (const limited of [setup({ stored: stored(5, client.ip) }), setup({ stored: stored(50) }), setup({ broken: { countRecent: raw } })]) {
+    limited.deps.takeUncounted = () => false;
+    await limited.post();
+    logs.push(...limited.state.logs);
+  }
 
   assert.ok(logs.length > 15);
   for (const log of logs) {
@@ -270,7 +330,7 @@ test('no log ever carries personal data or a raw error', async () => {
 });
 
 test('the email is plain text: the message first, then who wrote it', () => {
-  const { subject, text, ...rest } = composeEmail(valid());
+  const { subject, text, ...rest } = composeEmail(valid(), false);
   assert.deepEqual(rest, {});
   assert.equal(subject, '[mapineda48.com] Message from Ana Pérez');
   assert.equal(text, `Hello, I would like to talk.
@@ -288,7 +348,7 @@ Id: ${ID} | ray 8f0000000000abcd
 
 test('the email leaves out what is not known', () => {
   const client = Object.fromEntries(Object.keys(valid().client).map((key) => [key, null]));
-  assert.equal(composeEmail({ ...valid(), client }).text, `Hello, I would like to talk.
+  assert.equal(composeEmail({ ...valid(), client }, false).text, `Hello, I would like to talk.
 
 ---
 From: Ana Pérez <ana@example.com>
