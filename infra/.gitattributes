@@ -1,2 +1,2 @@
-# Terraform sube worker.js y www/*.html tal cual: con CRLF el plan cambiaria segun el equipo.
+# Terraform uploads worker.js and www/*.html as they are: with CRLF the plan would change from one computer to another.
 * text=auto eol=lf
