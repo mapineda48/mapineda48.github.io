@@ -29,6 +29,8 @@ The page adapts when it has to:
 - If frames are slow, it lowers the resolution first and then plants fewer fibres.
 - Motion can be paused, and it stops when the tab is hidden.
 
+`src/layouts/Layout.astro` sets a Content-Security-Policy in a `<meta>` tag: only files of the site, Turnstile and the contact endpoint. The dev server goes without it, so check a new script, style or connection with `pnpm build && pnpm preview`. A `<meta>` cannot set `frame-ancestors` or HSTS, which need a response header, and GitHub Pages does not let a site choose its headers.
+
 ## Development
 
 In this folder, with Node 26 and pnpm:
