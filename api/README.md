@@ -24,7 +24,7 @@ pnpm build
 pnpm test
 ```
 
-To run it locally, copy `local.settings.json.example` to `local.settings.json`, which git ignores, and use `func start` from Azure Functions Core Tools.
+To run it locally, copy `local.settings.json.example` to `local.settings.json`, which git ignores, and use `func start` from Azure Functions Core Tools. The daily `purge` is off there, because timers need a storage account.
 
 `FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` has to be an app setting in Azure too: `host.json` has no option for it. The code refuses anything over 64 KB either way.
 
