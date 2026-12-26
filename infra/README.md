@@ -24,7 +24,7 @@ To keep it that way, never write the real account name in this repository, in a 
 
 You need Terraform 1.17 and the Azure CLI.
 
-1. Copy `backend.hcl.example` to `backend.hcl` and fill it in. Git ignores it.
+1. Copy `backend.hcl.example` to `backend.hcl` and fill it in. Git ignores it. It works with the key of the state account, which Terraform gets through `az login`. The file says how to use your own identity instead, which is better: that key opens the whole account.
 2. Sign in and export the settings. Nothing is saved in the repository.
 
    ```bash
@@ -94,7 +94,7 @@ The form on the site posts to `https://api.mapineda48.com/contact`. A Worker che
 | `contact_db.tf` | The Neon project |
 | `contact_variables.tf`, `contact_outputs.tf` | Its settings, and the values that the steps below need |
 
-The name of the Function app is as private as the storage account: do not write it in the repository, a pull request or a public log. The same goes for the address that receives the messages. The Worker gives constant answers and logs only a random id and the outcome. The tests check that:
+The name of the Function app is as private as the storage account: do not write it in the repository, a pull request or a public log. Whoever learns it can reach the Function without the Worker, but gets an empty 404 without the secret that the two share. The same goes for the address that receives the messages. The Worker gives constant answers and logs only a random id and the outcome. The tests check that:
 
 ```bash
 node --test infra/test/contact-gateway.test.mjs
