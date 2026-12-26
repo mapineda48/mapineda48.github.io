@@ -5,8 +5,8 @@ Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, sto
 | File | What it manages |
 | --- | --- |
 | `main.tf` | Azure: resource group, two storage accounts (private data and CDN) and their containers |
-| `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend and DMARC), and the redirect from the bare domain to `www` |
-| `zone.tf` | Zone settings: always HTTPS, TLS 1.2 or newer |
+| `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend, SPF and DMARC), and the redirect from the bare domain to `www` |
+| `zone.tf` | Zone settings for the names that Cloudflare proxies: always HTTPS, with HSTS, and TLS 1.2 or newer |
 | `budget.tf` | An email when Azure costs approach 5 dollars in a month. It warns, it does not stop anything |
 | `cloudflare_worker.tf` | The CDN Worker, its route and its cache |
 | `worker.js`, `www/` | The Worker code and its error pages |
@@ -16,7 +16,7 @@ Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, sto
 
 `https://cdn.mapineda48.com/public/<blob>` serves a private container. The Worker signs each request to Azure with a read-only SAS that lasts two minutes, and nothing it returns or logs includes the account name or the SAS. The tests check that on every response.
 
-The container has a storage account of its own, so the key that the Worker holds does not open the private data. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy.
+The container has a storage account of its own, so the key that the Worker holds does not open the private data. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy. Azure cannot serve a name with a part that ends in a dot, such as `notes./a.txt`: the Worker answers 404 without asking.
 
 To keep it that way, never write the real account name in this repository, in a pull request or in a public log. That includes pasting a plan.
 
@@ -24,7 +24,7 @@ To keep it that way, never write the real account name in this repository, in a 
 
 You need Terraform 1.17 and the Azure CLI.
 
-1. Copy `backend.hcl.example` to `backend.hcl` and fill it in. Git ignores it.
+1. Copy `backend.hcl.example` to `backend.hcl` and fill it in. Git ignores it. It works with the key of the state account, which Terraform gets through `az login`. The file says how to use your own identity instead, which is better: that key opens the whole account.
 2. Sign in and export the settings. Nothing is saved in the repository.
 
    ```bash
@@ -94,7 +94,7 @@ The form on the site posts to `https://api.mapineda48.com/contact`. A Worker che
 | `contact_db.tf` | The Neon project |
 | `contact_variables.tf`, `contact_outputs.tf` | Its settings, and the values that the steps below need |
 
-The name of the Function app is as private as the storage account: do not write it in the repository, a pull request or a public log. The same goes for the address that receives the messages. The Worker gives constant answers and logs only a random id and the outcome. The tests check that:
+The name of the Function app is as private as the storage account: do not write it in the repository, a pull request or a public log. Whoever learns it can reach the Function without the Worker, but gets an empty 404 without the secret that the two share. The same goes for the address that receives the messages. The Worker gives constant answers and logs only a random id and the outcome. The tests check that:
 
 ```bash
 node --test infra/test/contact-gateway.test.mjs

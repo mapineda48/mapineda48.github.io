@@ -117,6 +117,18 @@ resource "cloudflare_dns_record" "resend_dkim" {
   proxied = false
 }
 
+# No mail server may use the bare domain as envelope sender. Resend is not
+# affected: it uses send.<domain>, which has its own record above, and an SPF
+# record does not reach subdomains.
+resource "cloudflare_dns_record" "spf" {
+  zone_id = cloudflare_zone.main.id
+  name    = var.cloudflare_zone_name
+  type    = "TXT"
+  content = "\"v=spf1 -all\""
+  ttl     = 3600
+  proxied = false
+}
+
 # Mail that fails DMARC goes to spam. Resend signs with the key above, so its
 # signature is for the bare domain and matches the From address. SPF passes for
 # send.<domain>, which also counts: alignment is relaxed unless told otherwise.

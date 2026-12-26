@@ -303,6 +303,28 @@ test('429: over the rate limit', async () => {
   assertNoCalls(r);
 });
 
+test('the rate limit counts a whole IPv6 /64 as one visitor, and the Function gets the full address', async () => {
+  for (const [key, ...addresses] of [
+    ['203.0.113.7', '203.0.113.7', '::ffff:203.0.113.7', '::FFFF:cb00:7107', '0:0:0:0:0:ffff:cb00:7107'],
+    ['203.0.0.0', '::ffff:203.0.0.0'],
+    ['0.0.0.7', '::ffff:0:7'],
+    ['2001:db8:1:2::/64', '2001:db8:1:2:a:b:c:d', '2001:db8:1:2::', '2001:0DB8:0001:0002::1', '2001:db8:1:2:0:0:203.0.113.7'],
+    ['2001:db8:1:3::/64', '2001:db8:1:3::1'],
+    ['2001:db8:0:0::/64', '2001:db8::1', '2001:db8:0:0:1::'],
+    ['2001:0:0:1::/64', '2001::1:0:0:0:1', '2001:0:0:1::1'],
+    ['0:0:0:0::/64', '::1', '::', '::203.0.113.7'],
+    ['0:0:0:1::/64', '::1:0:0:0:0'],
+    ['unknown', null, '', 'null', 'x', '203.0.113', '2001:db8', '1:2:3:4:5:6:7:8:9', '::1%eth0', '::1]/[', '::ffff:999.0.113.7'],
+  ]) {
+    for (const ip of addresses) {
+      const r = await send({ headers: { 'CF-Connecting-IP': ip } });
+      assert.deepEqual(r.calls.limit, [{ key }], ip);
+      assert.equal(r.calls.receive[0].json.client.ip, ip);
+      assert.equal(r.calls.verify[0].json.remoteip, ip);
+    }
+  }
+});
+
 test('a malformed request also counts for the rate limit', async () => {
   const r = await send({ body: 'not json', allowed: false });
   assertAnswer(r, 429, { error: 'rate' });
