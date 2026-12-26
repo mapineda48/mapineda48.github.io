@@ -16,7 +16,7 @@ Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, sto
 
 `https://cdn.mapineda48.com/public/<blob>` serves a private container. The Worker signs each request to Azure with a read-only SAS that lasts two minutes, and nothing it returns or logs includes the account name or the SAS. The tests check that on every response.
 
-The container has a storage account of its own, so the key that the Worker holds does not open the private data. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy.
+The container has a storage account of its own, so the key that the Worker holds does not open the private data. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy. Azure cannot serve a name with a part that ends in a dot, such as `notes./a.txt`: the Worker answers 404 without asking.
 
 To keep it that way, never write the real account name in this repository, in a pull request or in a public log. That includes pasting a plan.
 

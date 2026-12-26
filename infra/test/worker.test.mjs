@@ -250,6 +250,9 @@ for (const [path, status] of [
   ['/public/..%2Fdata-x%2Ff', 400],
   ['/public/a%5Cb', 400],
   ['/public/a%00b', 400],
+  ['/public/a%1Fb', 400],
+  ['/public/a%C2%81b', 400],
+  ['/public/a%0D%0ASet-Cookie:x', 400],
   ['/public?v=1', 400],
   ['/public/a%2Fb?v=1', 400],
   ['/public/%2e%2e/data-x/f', 403],
@@ -265,6 +268,24 @@ for (const [path, status] of [
     assert.equal(calls.length, 0);
   });
 }
+
+test('a name that no blob can have is a short-lived 404 that never reaches Azure', async () => {
+  const long = 'x'.repeat(1024);
+  for (const path of [
+    '/public/a.png.', '/public/a...', '/public/...', '/public/a%2E', '/public/a%2e%2E', '/public/img./a.png',
+    '/public/x/.../a.png', '/public/a./', '//public//a.', '/public/a.?v=1', `/public/${long}x`,
+    `/public/${'%C3%B1'.repeat(1025)}`, `/public/${'a/'.repeat(254)}a`,
+  ]) {
+    for (const request of [rawRequest(HOST + path), new Request(HOST + path)]) {
+      assertErrorPage(await send(request), 404, 'public, max-age=60');
+    }
+  }
+  assert.deepEqual([calls, logs], [[], []]);
+
+  for (const path of ['/public/.a', '/public/a..b/c.d', '/public/a.%20', '/public/a%252E', `/public/${long}`, `/public/${'a/'.repeat(253)}a`]) {
+    assert.equal((await send(rawRequest(HOST + path))).status, 200, path);
+  }
+});
 
 // -----------------------------------------------------------------------------
 // One URL per blob
@@ -286,7 +307,6 @@ for (const [path, canonical] of [
   ['/public/ñ.png', '/public/%C3%B1.png'],
   ['/public/a b"c<d>.png', '/public/a%20b%22c%3Cd%3E.png'],
   ['/public/a|b^c{d}`.png', '/public/a%7Cb%5Ec%7Bd%7D%60.png'],
-  ['/public/a%0D%0ASet-Cookie:x', '/public/a%0D%0ASet-Cookie%3Ax'],
   // encodeURIComponent leaves these alone
   ["/public/-_.!~*'().png", null],
   ['/public/%2D%5F%2E%21%7E%2A%27%28%29.png', "/public/-_.!~*'().png"],
