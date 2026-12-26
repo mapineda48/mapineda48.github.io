@@ -1,7 +1,8 @@
 # -----------------------------------------------------------------------------
 # Contact form: gateway on api.<domain>
-# The only public way to the Function. The code and what it guarantees are
-# described in contact-gateway.js.
+# The way in for the form. Whoever learns the Function's hostname can reach it
+# without passing here, but without the secret below it only answers an empty 404.
+# The code and what it guarantees are described in contact-gateway.js.
 # -----------------------------------------------------------------------------
 resource "cloudflare_turnstile_widget" "contact" {
   account_id = var.cloudflare_account_id
@@ -40,8 +41,9 @@ resource "cloudflare_workers_script" "contact_gateway" {
       text = "https://www.${var.cloudflare_zone_name}"
     },
     {
-      # Per IP and per Cloudflare location, and approximate. The Function applies
-      # the exact limits. The period can only be 10 or 60 seconds.
+      # Per visitor (an IPv4 address or an IPv6 /64) and per Cloudflare location,
+      # and approximate. The Function has limits of its own, for all locations
+      # together. The period can only be 10 or 60 seconds.
       name         = "RATE_LIMITER"
       type         = "ratelimit"
       namespace_id = "1001" # Any number that no other limit of the account uses
