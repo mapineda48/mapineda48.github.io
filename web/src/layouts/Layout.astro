@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/archivo/standard.css';
 import '../styles/global.css';
+import { ENDPOINT } from '../contact/config';
 import { github, linkedin, translations, type Lang } from '../i18n';
 
 interface Props {
@@ -21,12 +22,43 @@ const person = {
   image: url('/og.jpg'),
   sameAs: [github.href, linkedin.href],
 };
+
+// The fibres will write the mark; keep the static one hidden unless they fail to show up.
+const awaitCloth = `
+  if ('gpu' in navigator) {
+    document.documentElement.classList.add('awaits-cloth');
+    setTimeout(() => document.documentElement.classList.remove('awaits-cloth'), 5000);
+  }
+`;
+const withoutScripts = '[data-write] { display: none; }';
+
+const hash = async (text: string) => {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
+};
+const turnstile = 'https://challenges.cloudflare.com';
+
+/** What the page may load and connect to. Everything else is refused. */
+const policy = [
+  "default-src 'none'",
+  `script-src 'self' ${await hash(awaitCloth)} ${turnstile}`,
+  `style-src 'self' ${await hash(withoutScripts)}`,
+  "img-src 'self'",
+  "font-src 'self'",
+  `connect-src ${ENDPOINT}`,
+  `frame-src ${turnstile}`,
+  "base-uri 'none'",
+  // Only scripts send the form.
+  "form-action 'none'",
+].join('; ');
 ---
 
 <!doctype html>
 <html lang={lang}>
   <head>
     <meta charset="UTF-8" />
+    {/* First, because it only applies to what comes after. The dev server needs inline scripts and styles. */}
+    {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={policy} />}
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{t.title}</title>
     <meta name="description" content={t.description} />
@@ -51,14 +83,8 @@ const person = {
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <script is:inline>
-      // The fibres will write the mark; keep the static one hidden unless they fail to show up.
-      if ('gpu' in navigator) {
-        document.documentElement.classList.add('awaits-cloth');
-        setTimeout(() => document.documentElement.classList.remove('awaits-cloth'), 5000);
-      }
-    </script>
-    <noscript><style is:inline>[data-write] { display: none; }</style></noscript>
+    <script is:inline set:html={awaitCloth} />
+    <noscript><style is:inline set:html={withoutScripts}></style></noscript>
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>

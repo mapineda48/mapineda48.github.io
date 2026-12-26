@@ -1,22 +1,30 @@
 # Contact API
 
-The Azure Function behind the contact form. The gateway in Cloudflare is the only one that can call it, with a shared secret. For each message it:
+The Azure Function behind the contact form. The gateway in Cloudflare calls it with a shared secret. Anyone who learns its hostname can reach it too, but a request without the secret only gets an empty 404. For each message it:
 
 1. validates everything again,
-2. applies the limits: 5 messages per IP and hour, 50 per day,
+2. applies the limits below,
 3. stores the message in Neon, as an audit,
 4. sends it by email with Resend, in plain text,
-5. records whether the email was sent or failed.
+5. records whether the email was sent, failed, or was held because of the limits.
+
+| Messages stored | What happens to the next one |
+| --- | --- |
+| 5 from one visitor in an hour | It is refused with 429 |
+| 50 in a day | It is stored but not sent (`held`), and the answer is still 202. The last email of the day says so |
+| 500 in a day | It is refused with 429, so that storage has a ceiling |
+
+A visitor is an IPv4 address or an IPv6 /64, because one connection usually has all of it. The audit keeps the full address. Days start at midnight UTC.
 
 Messages are deleted from the database after 3 months. A second function, `purge`, runs every day and calls `purge_old_contacts()`, where that limit is set. The emails, in the inbox and in Resend, are not affected.
 
-If the database is down the email is still sent. If the email fails the answer is 502 and the message stays in the audit. Logs only have the message id and the outcome.
+If the database is down the email is still sent, but at most 20 a day, counted in memory by each instance. After that the answer is 502. If the email fails the answer is 502 and the message stays in the audit. Logs only have the message id and the outcome.
 
 `src/contact.ts` has the whole flow. `src/index.ts` only connects it to Azure, Neon and Resend.
 
 ## Development
 
-Node 26 and pnpm. This folder has its own lock file and version of pnpm: installing at the root does not install it, and the reverse.
+Node 26 and pnpm. This folder has its own lock file and version of pnpm: installing in `web/` does not install it, and the reverse.
 
 ```bash
 pnpm install --frozen-lockfile
@@ -64,7 +72,7 @@ order by m.received_at desc
 limit 20;
 ```
 
-Messages that never reached the inbox:
+Messages that never reached the inbox, the held ones included:
 
 ```sql
 select m.id, m.received_at, m.name, m.email, m.message

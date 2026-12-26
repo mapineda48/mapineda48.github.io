@@ -4,7 +4,7 @@ import { composeEmail } from './email.ts';
 
 export function resendMailer(config: { apiKey: string; from: string; to: string }): Mailer {
   return {
-    async send(contact, signal) {
+    async send(contact, last, signal) {
       // Created here because it throws without a key, and that must be a failed email, not a crash.
       const { data, error } = await new Resend(config.apiKey).emails.send(
         {
@@ -12,7 +12,7 @@ export function resendMailer(config: { apiKey: string; from: string; to: string 
           to: config.to,
           replyTo: contact.email,
           tags: [{ name: 'source', value: 'contact' }],
-          ...composeEmail(contact),
+          ...composeEmail(contact, last),
         },
         { idempotencyKey: `contact/${contact.id}`, signal },
       );

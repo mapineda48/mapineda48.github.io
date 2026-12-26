@@ -1,7 +1,8 @@
 # -----------------------------------------------------------------------------
 # Contact form: Azure Function
-# Only the Worker in contact_gateway.tf calls it. Its hostname is private, so
-# never write the real name in this repository (see README.md).
+# The Worker in contact_gateway.tf calls it. Its hostname is private, so never
+# write the real name in this repository (see README.md). What protects it is the
+# secret below, not the name.
 # -----------------------------------------------------------------------------
 data "azurerm_client_config" "current" {}
 
@@ -11,7 +12,7 @@ resource "random_string" "contact_suffix" {
   upper   = false
 }
 
-# Shared by the Worker and the Function. The Function ignores requests without it.
+# Shared by the Worker and the Function, which answers 404 to anyone without it.
 resource "random_password" "contact_gateway" {
   length  = 64
   special = false # It travels in a header

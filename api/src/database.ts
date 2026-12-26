@@ -8,12 +8,17 @@ export function neonDatabase(url: string): Database {
 
   return {
     async countRecent({ id, client }, signal) {
+      // One visitor usually has a whole /64 of IPv6 addresses, so all of it counts as one.
+      const visitor = client.ip?.includes(':') ? `${client.ip}/64` : client.ip;
       const [row] = await connect(signal)`
+        with this as (
+          select coalesce(max(received_at), now()) as arrived from contact_message where id = ${id}::uuid
+        )
         select
-          (count(*) filter (where ip = ${client.ip}::inet and received_at > now() - interval '1 hour'))::int as "fromIp",
-          count(*)::int as total
-        from contact_message
-        where received_at > now() - interval '1 day' and id <> ${id}::uuid`;
+          (count(*) filter (where ip <<= ${visitor}::inet and received_at > arrived - interval '1 hour'))::int as "fromIp",
+          (count(*) filter (where received_at >= date_trunc('day', arrived, 'UTC')))::int as total
+        from contact_message, this
+        where received_at > arrived - interval '1 day' and received_at <= arrived and id <> ${id}::uuid`;
       return row as { fromIp: number; total: number };
     },
 

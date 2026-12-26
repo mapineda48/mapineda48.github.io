@@ -1,10 +1,12 @@
-# Copy to backend.hcl (ignored by git).
+# Copy to backend.hcl (ignored by git). Run "az login" first.
 resource_group_name  = "<state-resource-group>"
 storage_account_name = "<state-storage-account>"
 container_name       = "<state-container>"
 key                  = "tfstate/core.tfstate"
+use_cli              = true
 
-# Sign in to the state with your own identity instead of the account key.
-# Needs the "Storage Blob Data Contributor" role on the container.
-use_azuread_auth = true
-use_cli          = true
+# As it is, Terraform uses your az login to ask Azure for the key of the account.
+# Recommended: sign in to the state with your own identity instead, without a key.
+# It needs the "Storage Blob Data Contributor" role on the container: being Owner
+# of the subscription is not enough.
+# use_azuread_auth = true
