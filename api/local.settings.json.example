@@ -7,6 +7,7 @@
     "RESEND_API_KEY": "",
     "GATEWAY_SECRET": "",
     "CONTACT_FROM": "",
-    "CONTACT_TO": ""
+    "CONTACT_TO": "",
+    "AzureWebJobs.purge.Disabled": "true"
   }
 }
