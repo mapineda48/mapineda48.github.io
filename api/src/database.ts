@@ -36,5 +36,10 @@ export function neonDatabase(url: string): Database {
         insert into contact_event (message_id, kind, provider_id, detail)
         values (${id}, ${kind}, ${providerId}, ${detail})`;
     },
+
+    async purgeOld(signal) {
+      const [row] = await connect(signal)`select purge_old_contacts() as deleted`;
+      return (row as { deleted: number }).deleted;
+    },
   };
 }

@@ -25,6 +25,8 @@ export interface Database {
   countRecent(contact: Contact, signal: AbortSignal): Promise<{ fromIp: number; total: number }>;
   saveMessage(contact: Contact, signal: AbortSignal): Promise<void>;
   saveEvent(id: string, event: DeliveryEvent, signal: AbortSignal): Promise<void>;
+  /** Deletes what is past its retention, and says how many messages that was. */
+  purgeOld(signal: AbortSignal): Promise<number>;
 }
 
 export interface Mailer {
@@ -102,7 +104,7 @@ function isGateway(given: string | null, expected: string): boolean {
 }
 
 /** The SQLSTATE is safe to log. The rest of the error may carry data or the connection string. */
-function databaseCode(error: unknown): string {
+export function databaseCode(error: unknown): string {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code) ? code : 'unreachable';
 }
