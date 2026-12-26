@@ -81,6 +81,17 @@ test('Neon gets the values as parameters, never inside the SQL', async () => {
   assert.doesNotMatch(message.query, /Ana|example\.com|203\.0/);
 });
 
+test('the purge asks the database to apply its own rule', async () => {
+  answer = {
+    status: 200,
+    body: { command: 'SELECT', rowCount: 1, rowAsArray: true, rows: [['4']], fields: [{ name: 'deleted', dataTypeID: 23 }] },
+  };
+  assert.equal(await database.purgeOld(never), 4);
+  const [{ body }] = requests;
+  assert.equal(body.query, 'select purge_old_contacts() as deleted');
+  assert.deepEqual(body.params, []);
+});
+
 test('a missing setting is a failure of that provider, not a crash', async () => {
   await assert.rejects(neonDatabase('').countRecent(contact, never));
   await assert.rejects(resendMailer({ apiKey: '', from: '', to: '' }).send(contact, never));

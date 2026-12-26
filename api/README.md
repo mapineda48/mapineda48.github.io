@@ -8,6 +8,8 @@ The Azure Function behind the contact form. The gateway in Cloudflare is the onl
 4. sends it by email with Resend, in plain text,
 5. records whether the email was sent or failed.
 
+Messages are deleted from the database after 3 months. A second function, `purge`, runs every day and calls `purge_old_contacts()`, where that limit is set. The emails, in the inbox and in Resend, are not affected.
+
 If the database is down the email is still sent. If the email fails the answer is 502 and the message stays in the audit. Logs only have the message id and the outcome.
 
 `src/contact.ts` has the whole flow. `src/index.ts` only connects it to Azure, Neon and Resend.
@@ -40,7 +42,7 @@ DATABASE_URL_OWNER='<direct URI of the owner role, not the pooled one>' npm run 
 
 ## The password of `app_writer`
 
-The function connects as `app_writer`, which can add rows but not read messages, change them or delete them. The migration creates it without permission to log in and with a random password that nobody sees. The real one never goes through git or SQL:
+The function connects as `app_writer`, which can add rows but not read messages, change them or delete them. The only exception is `purge_old_contacts()`, which it can run but not aim at anything. The migration creates it without permission to log in and with a random password that nobody sees. The real one never goes through git or SQL:
 
 1. `neon roles reset-password app_writer` creates and prints it.
 2. Save the connection string with that password in Key Vault, as the secret behind `DATABASE_URL`.
