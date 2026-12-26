@@ -122,13 +122,13 @@ test('serves a blob with our cache policy and only allowlisted headers', async (
 });
 
 test('signs the decoded path and sends it encoded once', async () => {
-  await get('/public/mi%20foto%20%C3%B1.png');
+  await get('/public/my%20photo%20%C3%B1.png');
   const { url } = calls[0];
-  assert.equal(url.pathname, '/public/mi%20foto%20%C3%B1.png');
+  assert.equal(url.pathname, '/public/my%20photo%20%C3%B1.png');
   const q = url.searchParams;
   const expected = createHmac('sha256', Buffer.from(KEY, 'base64'))
     .update(
-      [q.get('sp'), q.get('st'), q.get('se'), `/blob/${ACCOUNT}/public/mi foto ñ.png`, '', '',
+      [q.get('sp'), q.get('st'), q.get('se'), `/blob/${ACCOUNT}/public/my photo ñ.png`, '', '',
         q.get('spr'), q.get('sv'), q.get('sr'), '', '', '', '', '', '', ''].join('\n'),
     )
     .digest('base64');
