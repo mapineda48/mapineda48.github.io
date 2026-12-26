@@ -5,8 +5,8 @@ Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, sto
 | File | What it manages |
 | --- | --- |
 | `main.tf` | Azure: resource group, two storage accounts (private data and CDN) and their containers |
-| `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend and DMARC), and the redirect from the bare domain to `www` |
-| `zone.tf` | Zone settings: always HTTPS, TLS 1.2 or newer |
+| `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend, SPF and DMARC), and the redirect from the bare domain to `www` |
+| `zone.tf` | Zone settings for the names that Cloudflare proxies: always HTTPS, with HSTS, and TLS 1.2 or newer |
 | `budget.tf` | An email when Azure costs approach 5 dollars in a month. It warns, it does not stop anything |
 | `cloudflare_worker.tf` | The CDN Worker, its route and its cache |
 | `worker.js`, `www/` | The Worker code and its error pages |
