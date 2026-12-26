@@ -1,5 +1,5 @@
 import { app } from '@azure/functions';
-import { handleContact } from './contact.ts';
+import { handleContact, uncountedEmails } from './contact.ts';
 import { neonDatabase } from './database.ts';
 import { resendMailer } from './mailer.ts';
 import { purgeOldMessages } from './retention.ts';
@@ -11,6 +11,7 @@ const mailer = resendMailer({
   from: env.CONTACT_FROM ?? '',
   to: env.CONTACT_TO ?? '',
 });
+const takeUncounted = uncountedEmails();
 
 app.http('contact', {
   methods: ['POST'],
@@ -21,6 +22,7 @@ app.http('contact', {
       gatewaySecret: env.GATEWAY_SECRET ?? '',
       database,
       mailer,
+      takeUncounted,
       timeout: AbortSignal.timeout,
       log: (id, outcome) => context.log(JSON.stringify({ id, outcome })),
     }),

@@ -4,7 +4,7 @@ import type { Contact } from './validation.ts';
  * Plain text: the message first, then who wrote it. There is no time in it on
  * purpose: Resend rejects a retry whose content differs from the first one.
  */
-export function composeEmail({ id, name, email, message, lang, client }: Contact) {
+export function composeEmail({ id, name, email, message, lang, client }: Contact, last: boolean) {
   const place = join(', ', client.city, client.region, client.country);
   const network = join(' ', client.asOrganization, client.asn !== null && `(AS${client.asn})`);
 
@@ -20,9 +20,13 @@ export function composeEmail({ id, name, email, message, lang, client }: Contact
     .filter(([, value]) => value)
     .map(([label, value]) => `${label}: ${value}`);
 
+  const notice = last
+    ? ['This is the last email of the day: until midnight UTC, new messages are only stored in the database.', '']
+    : [];
+
   return {
     subject: `[mapineda48.com] Message from ${name}`,
-    text: [message, '', '---', ...details, ''].join('\n'),
+    text: [...notice, message, '', '---', ...details, ''].join('\n'),
   };
 }
 

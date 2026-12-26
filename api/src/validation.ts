@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { isIP, SocketAddress } from 'node:net';
 
 export interface Client {
   ip: string | null;
@@ -64,10 +64,9 @@ export function parseContact(body: string): { contact: Contact } | { invalid: st
 
 /** Client data only helps to follow up: whatever is not usable becomes null, it never fails. */
 function parseClient(input: Record<string, unknown>): Client {
-  const { ip, asn } = input;
+  const { asn } = input;
   return {
-    // PostgreSQL has no IPv6 zones ("fe80::1%eth0"), although Node accepts them.
-    ip: typeof ip === 'string' && isIP(ip) && !ip.includes('%') ? ip : null,
+    ip: address(input.ip),
     asn: Number.isInteger(asn) && Number(asn) >= 0 && Number(asn) <= MAX_INT4 ? Number(asn) : null,
     userAgent: line(input.userAgent, 512),
     country: line(input.country, 64),
@@ -98,6 +97,15 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 function string(value: unknown): string {
   return typeof value === 'string' ? value.toWellFormed().trim() : '';
+}
+
+/** A valid IP address, or null. */
+function address(value: unknown): string | null {
+  // PostgreSQL has no IPv6 zones ("fe80::1%eth0"), although Node accepts them.
+  if (typeof value !== 'string' || value.includes('%') || !isIP(value)) return null;
+  if (isIP(value) === 4) return value;
+  // An IPv4 address can be written as IPv6 (::ffff:203.0.113.7). For the limits it is still IPv4.
+  return new SocketAddress({ address: value, family: 'ipv6' }).address.replace(/^::ffff:(?=\d+\.)/, '');
 }
 
 /** One line of at most `max` characters, or null when there is nothing left. */
