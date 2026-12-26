@@ -24,7 +24,7 @@ If the database is down the email is still sent, but at most 20 a day, counted i
 
 ## Development
 
-Node 26 and pnpm. This folder has its own lock file and version of pnpm: installing at the root does not install it, and the reverse.
+Node 26 and pnpm. This folder has its own lock file and version of pnpm: installing in `web/` does not install it, and the reverse.
 
 ```bash
 pnpm install --frozen-lockfile
