@@ -16,7 +16,17 @@ const t = translations[Astro.props.lang].contact;
     </div>
 
     <div class="body">
-      <h2 id="contact-title" tabindex="-1" data-title>{t.title}</h2>
+      <div class="head">
+        <h2 id="contact-title" tabindex="-1" data-title>{t.title}</h2>
+        <div class="about" data-about>
+          <button class="info" type="button" aria-label={t.about} aria-describedby="contact-privacy" data-info>
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M6.5 2h3v3h-3zM6.5 6.5h3V14h-3z" />
+            </svg>
+          </button>
+          <p class="privacy" id="contact-privacy" role="tooltip" data-privacy hidden>{t.privacy}</p>
+        </div>
+      </div>
       <p class="reply" role="status" data-reply></p>
 
       <form novalidate data-form>
@@ -46,7 +56,6 @@ const t = translations[Astro.props.lang].contact;
           <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
         </div>
 
-        <p class="privacy">{t.privacy}</p>
         <div class="challenge" data-challenge></div>
         <div class="end">
           <button class="action" type="submit" data-send>{t.send}</button>
@@ -95,7 +104,7 @@ const t = translations[Astro.props.lang].contact;
   .bar {
     position: sticky;
     top: 0;
-    z-index: 1;
+    z-index: 2;
     padding: var(--edge) var(--edge) 0.35rem;
     background: var(--front);
     text-align: right;
@@ -107,12 +116,86 @@ const t = translations[Astro.props.lang].contact;
     padding: 0.5rem var(--edge) var(--edge);
   }
 
+  .head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
   h2 {
     font-size: min(clamp(2.2rem, 4.2vw, 4rem), (100vw - 2 * var(--edge)) * 0.15);
     font-weight: 700;
     font-variation-settings: 'wdth' 88;
     line-height: 0.94;
     letter-spacing: -0.03em;
+  }
+
+  /* Nothing left to decide once the message is sent. */
+  .body:has(form[hidden]) .about {
+    display: none;
+  }
+
+  /* A small piece of the mark, like the send button. The button is larger than what it shows, for fingers. */
+  .info {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--front);
+  }
+
+  .info::before {
+    content: '';
+    position: absolute;
+    inset: 0.5rem;
+    z-index: -1;
+    border-radius: 4px;
+    background: var(--ink);
+    transform: skewX(-12deg);
+    transition: background-color 0.15s linear;
+  }
+
+  .info:hover::before {
+    background-color: var(--back);
+  }
+
+  .info:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .info svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    transform: skewX(-12deg);
+  }
+
+  /* Over the fields, as wide as they are. The shadow covers the outline of a field that has the focus. */
+  .privacy {
+    position: absolute;
+    inset: calc(100% + 0.35rem) 0 auto;
+    z-index: 1;
+    padding: 0.9rem 1.1rem 1rem;
+    border-radius: 4px;
+    background: var(--ink);
+    box-shadow: 0 0 0 6px var(--front);
+    color: var(--front);
+    font-size: 0.95rem;
+    text-wrap: pretty;
+  }
+
+  /* So that the pointer can cross the gap without closing it. */
+  .privacy::before {
+    content: '';
+    position: absolute;
+    inset: -0.6rem 0 100%;
+  }
+
+  .privacy::selection {
+    background: var(--front);
+    color: var(--ink);
   }
 
   .reply:not(:empty) {
@@ -188,11 +271,6 @@ const t = translations[Astro.props.lang].contact;
     white-space: nowrap;
   }
 
-  .privacy {
-    font-size: 0.95rem;
-    text-wrap: pretty;
-  }
-
   .challenge.is-asking {
     margin-top: 1.1rem;
   }
@@ -236,7 +314,8 @@ const t = translations[Astro.props.lang].contact;
 
   @media (prefers-reduced-motion: no-preference) {
     .contact[open],
-    .contact[open]::backdrop {
+    .contact[open]::backdrop,
+    .privacy {
       animation: appear 0.18s ease-out;
     }
 
@@ -264,6 +343,15 @@ const t = translations[Astro.props.lang].contact;
 
     .field [aria-invalid] {
       border-width: 4px;
+    }
+
+    .info {
+      color: ButtonText;
+    }
+
+    .info::before,
+    .privacy {
+      border: 2px solid;
     }
   }
 
