@@ -5,6 +5,7 @@ src
 test
 tsconfig.json
 pnpm-lock.yaml
+pnpm-workspace.yaml
 local.settings.json
 local.settings.json.example
 node_modules/.bin
