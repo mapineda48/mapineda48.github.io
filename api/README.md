@@ -40,7 +40,7 @@ To run it locally, copy `local.settings.json.example` to `local.settings.json`, 
 
 A push to `main` that touches this folder runs [`api.yml`](../.github/workflows/api.yml). It needs an environment called `contact-api`, limited to `main`, with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `FUNCTION_APP_NAME`. Migrations are not part of it: apply them first.
 
-The package is a zip with the production dependencies. The links that pnpm normally makes in `node_modules` would break there, so `.npmrc` asks for real files (`node-linker=hoisted`), and the workflow checks that the package loads on its own before it can be deployed.
+The package is a zip with the production dependencies. The links that pnpm normally makes in `node_modules` would break there, so `pnpm-workspace.yaml` asks for real files (`nodeLinker: hoisted`), and the workflow checks that the package loads on its own before it can be deployed.
 
 ## Migrations
 
