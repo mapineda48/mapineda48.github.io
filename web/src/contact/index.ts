@@ -22,6 +22,9 @@ export function startContact(dialog: HTMLDialogElement, opener: HTMLElement, cop
   const status = find<HTMLElement>('status');
   const reply = find<HTMLElement>('reply');
   const inputs = [...form.querySelectorAll<Input>('[data-field]')];
+  const about = find<HTMLElement>('about');
+  const info = find<HTMLButtonElement>('info');
+  const privacy = find<HTMLElement>('privacy');
 
   let sending = false;
   /** True while the message is on its way, when closing no longer stops it. */
@@ -69,6 +72,37 @@ export function startContact(dialog: HTMLDialogElement, opener: HTMLElement, cop
     // A mark goes away as soon as it is right, and none appears before sending.
     input.addEventListener('input', () => input.hasAttribute('aria-invalid') && mark(input, check(input)));
   }
+
+  // --- what is stored --------------------------------------------------------
+  // The mouse and the keyboard only have to reach the icon. A finger cannot hover, so it taps.
+  let over = false;
+  const explain = (on: boolean) => (privacy.hidden = !on);
+
+  about.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    over = true;
+    explain(true);
+  });
+  about.addEventListener('pointerleave', () => {
+    if (!over) return;
+    over = false;
+    explain(info.matches(':focus-visible'));
+  });
+  info.addEventListener('focus', () => info.matches(':focus-visible') && explain(true));
+  info.addEventListener('blur', (event) => {
+    // A tap on the text gives the focus to the dialog, and that is no reason to close it.
+    const next = event.relatedTarget as Node | null;
+    if (next && !next.contains(info) && !over) explain(false);
+  });
+  info.addEventListener('click', () => explain(over || Boolean(privacy.hidden)));
+  dialog.addEventListener('pointerdown', (event) => about.contains(event.target as Node) || explain(false));
+
+  // Escape closes only the text first. On the document, so that it works wherever the focus is.
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || privacy.hidden) return;
+    event.preventDefault();
+    explain(false);
+  });
 
   // --- sending ---------------------------------------------------------------
   const deliver = async (): Promise<Failure | 'cancelled' | null> => {
@@ -161,6 +195,8 @@ export function startContact(dialog: HTMLDialogElement, opener: HTMLElement, cop
   dialog.addEventListener('click', (event) => outside && event.target === dialog && dialog.close());
 
   dialog.addEventListener('close', () => {
+    over = false;
+    explain(false);
     opener.focus();
     if (sending) {
       if (!away) challenge.cancel();

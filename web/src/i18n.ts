@@ -20,6 +20,7 @@ export const translations = {
       name: 'Name',
       email: 'Email',
       message: 'Message',
+      about: 'What I store',
       privacy:
         'I store your message with your IP address, approximate location, network and browser, to follow up and prevent abuse. That record is deleted after 3 months. If you want it deleted sooner, just ask me.',
       send: 'Send',
@@ -64,6 +65,7 @@ export const translations = {
       name: 'Nombre',
       email: 'Correo',
       message: 'Mensaje',
+      about: 'Qué guardo',
       privacy:
         'Guardo tu mensaje con tu dirección IP, tu ubicación aproximada, tu red y tu navegador, para darle seguimiento y evitar abusos. Ese registro se borra a los 3 meses. Si quieres que lo borre antes, pídemelo.',
       send: 'Enviar',
