@@ -1,24 +1,25 @@
 # Infrastructure
 
-Terraform for everything behind `mapineda48.com`: DNS and CDN in Cloudflare, storage in Azure. It came from the `core` folder of the old `devops` repository, history included.
+Terraform for everything behind `mapineda48.com`: DNS, CDN and the contact form in Cloudflare, storage in Azure, and a database in Neon.
 
 | File | What it manages |
 | --- | --- |
-| `main.tf` | Azure: resource group, two storage accounts (private data and CDN) and their containers |
+| `main.tf` | Azure: resource group, and the storage account and container of the CDN |
+| `tfstate.tf` | Azure: where other repositories keep their Terraform state, and how GitHub Actions gets in |
 | `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend, SPF and DMARC), and the redirect from the bare domain to `www` |
 | `zone.tf` | Zone settings for the names that Cloudflare proxies: always HTTPS, with HSTS, and TLS 1.2 or newer |
 | `budget.tf` | An email when Azure costs approach 5 dollars in a month. It warns, it does not stop anything |
 | `cloudflare_worker.tf` | The CDN Worker, its route and its cache |
-| `worker.js`, `www/` | The Worker code and its error pages |
-| `test/` | Tests for the Worker |
+| `worker.js`, `www/` | The code of the CDN Worker and its error pages |
+| `test/` | Its tests |
 
 ## The CDN hides the storage account
 
 `https://cdn.mapineda48.com/public/<blob>` serves a private container. The Worker signs each request to Azure with a read-only SAS that lasts two minutes, and nothing it returns or logs includes the account name or the SAS. The tests check that on every response.
 
-The container has a storage account of its own, so the key that the Worker holds does not open the private data. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy. Azure cannot serve a name with a part that ends in a dot, such as `notes./a.txt`: the Worker answers 404 without asking.
+The container has a storage account of its own, so the key that the Worker holds opens nothing else. Each file has one URL: query strings and other spellings are redirected to it, so `?v=2` does not get a fresh copy. Azure cannot serve a name with a part that ends in a dot, such as `notes./a.txt`: the Worker answers 404 without asking.
 
-To keep it that way, never write the real account name in this repository, in a pull request or in a public log. That includes pasting a plan.
+To keep it that way, never write the real account name in this repository, in a pull request or in a public log. That includes pasting a plan. The same goes for the address that receives the contact messages.
 
 ## Setup
 
@@ -62,19 +63,19 @@ az storage account keys renew --key primary --account-name "$(terraform output -
 terraform apply
 ```
 
-**Destroy everything except the zone and the contact database.** Both have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar. The database is the audit of the contact form. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
+**Destroy everything except the zone, the contact database and the states of other repositories.** The three have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar. The database is the audit of the contact form. Without the states, nobody could destroy with Terraform what those repositories created. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
 
 ```bash
-mapfile -t targets < <(terraform state list | grep -vxE 'cloudflare_zone\.main|neon_project\.contact')
+mapfile -t targets < <(terraform state list | grep -vE '^(data\..*|cloudflare_zone\.main|neon_project\.contact)$|tfstate')
 terraform destroy "${targets[@]/#/-target=}"
 ```
 
 Read the plan before you accept it:
 
-- **Lost for good:** every file in the storage accounts, with its old versions, and the secrets in the Key Vault.
+- **Lost for good:** every file of the CDN, with its old versions, and the two secrets of the contact form.
 - **Down until you apply again:** the site (`www` and the bare domain), the CDN, the contact form and the email records.
 
-`terraform apply` creates it all again, with new names. Then upload the files again (Terraform only uploads the Hello World image) and repeat the steps in "Once, after the first apply". To recreate just the storage, use `-target=azurerm_resource_group.main`: it also takes both Workers, `cdn` and the contact form, but leaves the site and the email alone.
+To create it all again, with new names, follow "From scratch" below: the contact form needs its two secrets first. Then upload the files again (Terraform only uploads the Hello World image). To recreate just the storage, use `-target=azurerm_resource_group.main`: it also takes the CDN Worker and `cdn`, but leaves the site, the contact form and the email alone.
 
 ## Things to know
 
@@ -83,87 +84,113 @@ Read the plan before you accept it:
 - **Outputs carry no keys.** Ask Azure when you need one, for example with `az storage account keys list`.
 - **Upgrades are deliberate.** Versions are exact and the lock file has hashes for Linux, Windows and macOS. In December 2026 HashiCorp asked users to pause automated upgrades after an [incident in its CI](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), so these versions predate it.
 
+## States of other repositories
+
+Some repositories create short-lived machines from GitHub Actions. Their state lives in the private `tfstate` container of an account that is only for this, so that a later job can destroy them. Nobody gets in with a key, only with an identity that has a role. Old versions stay for 90 days and deleted states for 30.
+
+To let a repository in:
+
+1. Add it to `tfstate_repositories` in `variables.tf`, with the prefix that the variable asks for, and apply. The identity reaches this container and nothing else in Azure. All the repositories share it, so each one can read the states of the others.
+2. In that repository, create an environment called `tfstate`, limited to its main branch, with three secrets. They are not credentials, but its logs may be public.
+
+   ```bash
+   repo="mapineda48/<name>"
+   terraform output -raw tfstate_client_id | gh secret set AZURE_CLIENT_ID --env tfstate --repo "$repo"
+   terraform output -raw tfstate_storage_account_name | gh secret set TFSTATE_ACCOUNT --env tfstate --repo "$repo"
+   az account show --query tenantId -o tsv | gh secret set AZURE_TENANT_ID --env tfstate --repo "$repo"
+   ```
+
+3. Give it this backend, with a key of its own:
+
+   ```hcl
+   terraform {
+     backend "azurerm" {
+       container_name   = "tfstate"
+       key              = "<repository>/<stack>.tfstate"
+       use_azuread_auth = true
+     }
+   }
+   ```
+
+   and a job that signs in with it:
+
+   ```yaml
+   environment: tfstate
+   permissions:
+     contents: read
+     id-token: write
+   concurrency: # Two jobs at once would fight for the lock
+     group: terraform
+     cancel-in-progress: false
+   env:
+     ARM_USE_OIDC: "true"
+     ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+     ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+   steps:
+     - run: terraform init -backend-config="storage_account_name=${{ secrets.TFSTATE_ACCOUNT }}"
+   ```
+
+If a job dies and leaves the state locked, `terraform force-unlock <id>` opens it. From a computer, `az login` is enough: whoever applied this folder has access.
+
 ## Contact form
 
-The form on the site posts to `https://api.mapineda48.com/contact`. A Worker checks each message and hands it to an Azure Function, which stores it in Neon and sends the email with Resend.
+The form on the site posts to `https://api.mapineda48.com/contact`. A Worker stores each message in Neon and sends it with Resend. Its code is in [`api/`](../api/README.md), but **it goes live from here, with `terraform apply`**.
 
 | File | What it manages |
 | --- | --- |
-| `contact_gateway.tf`, `contact-gateway.js` | Cloudflare: the Worker on `api`, its rate limit and the Turnstile widget |
-| `contact_api.tf` | Azure: the Function app, its storage, Key Vault, logs, and the identity that GitHub Actions deploys with |
+| `contact_gateway.tf` | The Worker on `api`, its limits, its daily run and the Turnstile widget |
 | `contact_db.tf` | The Neon project |
-| `contact_variables.tf`, `contact_outputs.tf` | Its settings, and the values that the steps below need |
+| `contact_variables.tf`, `contact_outputs.tf` | Its settings, and the Turnstile key |
 
-The name of the Function app is as private as the storage account: do not write it in the repository, a pull request or a public log. Whoever learns it can reach the Function without the Worker, but gets an empty 404 without the secret that the two share. The same goes for the address that receives the messages. The Worker gives constant answers and logs only a random id and the outcome. The tests check that:
+Every plan needs three more values. The first is an API key from the Neon Console, and the other two are private. `terraform.tfvars.example` explains how to keep the variables in a file instead.
 
 ```bash
-node --test infra/test/contact-gateway.test.mjs
+export NEON_API_KEY="..."
+export TF_VAR_neon_org_id="org-..."
+export TF_VAR_contact_to="..."
 ```
 
-### Before the first apply
+### The two secrets
 
-- Check that the Cloudflare token has every permission listed under Setup.
-- Make sure that your Azure user can assign roles, for example as Owner of the subscription.
-- Create an API key in the Neon Console, and set the two private variables. From now on every plan needs the three. `terraform.tfvars.example` explains how to keep the variables in a file instead.
+`DATABASE_URL` is the connection string of `app_writer`, not the one of the owner, and `RESEND_API_KEY` can be a key that only sends. Terraform never sees them, so they are not in the state: each new version of the Worker inherits them from the last one. If they are missing, the apply fails with error 10057.
 
-  ```bash
-  export NEON_API_KEY="..."
-  export TF_VAR_neon_org_id="org-..."
-  export TF_VAR_contact_to="..."
-  ```
+This loads them, or changes them later, and they are live at once. Run it in Bash, with the settings above. Nothing secret is in the arguments of a process.
 
-### Once, after the first apply
+```bash
+script="https://api.cloudflare.com/client/v4/accounts/$TF_VAR_cloudflare_account_id/workers/scripts/contact-gateway"
+for name in DATABASE_URL RESEND_API_KEY; do
+  read -rsp "$name: " value && echo
+  printf 'header = "Authorization: Bearer %s"\ndata = {"name":"%s","text":"%s","type":"secret_text"}\n' \
+    "$CLOUDFLARE_API_TOKEN" "$name" "$value" |
+    curl --config - --request PUT --header "Content-Type: application/json" \
+      --silent --show-error --output /dev/null --write-out "%{http_code}\n" "$script/secrets"
+done
+unset value
+```
 
-Run these from this folder, in Bash.
+### From scratch
 
-1. Create the tables with the migrations in `api/db/migrations`. They need the connection string of the owner, from the Neon Console. They also create `app_writer`, the restricted role that the Function uses.
+The Worker inherits the secrets, so it has to exist with them before the first full apply.
 
-2. Load the two secrets. Terraform never sees them, so they are not in the state. `database-url` is the connection string of `app_writer`, not the one of the owner.
-
-   ```bash
-   vault="$(terraform output -raw contact_key_vault_name)"
-   for name in database-url resend-api-key; do
-     read -rsp "$name: " value && echo
-     az keyvault secret set --vault-name "$vault" --name "$name" --value "$value" --output none
-   done
-   unset value
-   ```
-
-   If Azure answers `Forbidden`, the role that Terraform just gave you is still spreading. Wait a few minutes and try again.
-
-3. Make the Function read them. It looked for the secrets when it was created, before they existed, and on its own it looks again only once a day. Both should end up as `Resolved`.
+1. Create the database: `terraform apply -target=neon_project.contact`. If it was kept, skip this step and the next one.
+2. Create the tables and the password of `app_writer`, as [`api/README.md`](../api/README.md#migrations) explains.
+3. Upload a placeholder with the name of the Worker. It needs `$script` from the block above.
 
    ```bash
-   refs="https://management.azure.com$(terraform output -raw contact_function_app_id)/config/configreferences/appsettings"
-   az rest --method post --url "$refs/refresh?api-version=2022-03-01" --output none
-   az rest --method get --url "$refs?api-version=2022-03-01" \
-     --query "value[].{setting:name, status:properties.status}" --output table
+   printf 'header = "Authorization: Bearer %s"\n' "$CLOUDFLARE_API_TOKEN" |
+     curl --config - --request PUT --silent --show-error --output /dev/null --write-out "%{http_code}\n" \
+       --form 'metadata={"main_module":"worker.js"};type=application/json' \
+       --form 'worker.js=export default { fetch: () => new Response(null, { status: 503 }) };filename=worker.js;type=application/javascript+module' "$script"
    ```
 
-   Do the same whenever you change one of the secrets.
-
-4. Create the GitHub environment that can deploy `api/`, only from `main`. The values are secrets, not variables, so that GitHub hides them in its public logs.
-
-   ```bash
-   environment="repos/mapineda48/mapineda48.github.io/environments/contact-api"
-   gh api -X PUT "$environment" --silent \
-     -F "deployment_branch_policy[protected_branches]=false" \
-     -F "deployment_branch_policy[custom_branch_policies]=true"
-   gh api -X POST "$environment/deployment-branch-policies" --silent -f name=main -f type=branch
-
-   terraform output -raw contact_deploy_client_id | gh secret set AZURE_CLIENT_ID --env contact-api
-   terraform output -raw contact_function_app_name | gh secret set FUNCTION_APP_NAME --env contact-api
-   az account show --query tenantId -o tsv | gh secret set AZURE_TENANT_ID --env contact-api
-   az account show --query id -o tsv | gh secret set AZURE_SUBSCRIPTION_ID --env contact-api
-   ```
-
+4. Load the two secrets, and run `terraform apply`.
 5. Give the site its Turnstile key, which is public: `terraform output -raw contact_turnstile_site_key`.
 
 ### Removing it
 
 `prevent_destroy` stops `terraform destroy` from deleting the Neon project. It does **not** help if you delete `contact_db.tf`: the protection goes away with the file, and then so does the audit. Save it first with `pg_dump`.
 
-To remove only the contact form, delete the `contact_*.tf` files and apply. Leave `versions.tf` and `providers.tf` alone until that is done, because Terraform needs the Neon provider to delete the project. The vault is purged, so its secrets cannot be recovered. Then delete the GitHub environment.
+To remove only the contact form, delete `contact_gateway.tf`, `contact_db.tf` and `contact_outputs.tf`, and apply. Leave `contact_variables.tf`, because the budget uses `contact_to`. Leave `versions.tf` and `providers.tf` alone until that is done, because Terraform needs the Neon provider to delete the project.
 
 To keep the database, put this in place of `contact_db.tf`. Terraform then forgets the project without touching it.
 

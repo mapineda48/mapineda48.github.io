@@ -13,38 +13,10 @@ output "resource_group_id" {
   value       = azurerm_resource_group.main.id
 }
 
-output "storage_account_name" {
-  description = "Name of the storage account with the private data"
-  value       = azurerm_storage_account.main.name
-  sensitive   = true
-}
-
-output "storage_account_id" {
-  description = "ID of the storage account"
-  value       = azurerm_storage_account.main.id
-  sensitive   = true
-}
-
-output "storage_account_primary_blob_endpoint" {
-  description = "Primary blob endpoint of the storage account"
-  value       = azurerm_storage_account.main.primary_blob_endpoint
-  sensitive   = true
-}
-
 output "cdn_storage_account_name" {
   description = "Name of the storage account behind the CDN"
   value       = azurerm_storage_account.cdn.name
   sensitive   = true
-}
-
-output "container_name" {
-  description = "Name of the data blob container"
-  value       = azurerm_storage_container.main.name
-}
-
-output "deploy_container_name" {
-  description = "Name of the dedicated deploy blob container"
-  value       = azurerm_storage_container.deploy.name
 }
 
 output "public_container_name" {
@@ -86,4 +58,17 @@ output "cloudflare_worker_name" {
 output "cdn_example_url" {
   description = "Example URL to test CDN access to public container"
   value       = "https://cdn.${var.cloudflare_zone_name}/public/<blob-name>"
+}
+
+# Terraform states of other repositories
+output "tfstate_storage_account_name" {
+  description = "Account with the Terraform states of other repositories"
+  value       = azurerm_storage_account.tfstate.name
+  sensitive   = true
+}
+
+output "tfstate_client_id" {
+  description = "Client ID that GitHub Actions uses to reach those states"
+  value       = azurerm_user_assigned_identity.tfstate.client_id
+  sensitive   = true
 }

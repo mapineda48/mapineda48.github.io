@@ -76,6 +76,19 @@ variable "worker_browser_ttl_seconds" {
   default     = 3600
 }
 
+# Repositories created after 15 July 2026, or renamed or transferred since then,
+# have numeric IDs in this prefix, so ask GitHub instead of writing it by hand.
+variable "tfstate_repositories" {
+  description = "Repositories that keep their state in tfstate.tf: gh api repos/<owner>/<name>/actions/oidc/customization/sub --jq .sub_claim_prefix"
+  type        = set(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for prefix in var.tfstate_repositories : can(regex("^repo:[^:*/]+/[^:*/]+$", prefix))])
+    error_message = "Use the prefix that GitHub gives, such as \"repo:owner/name\"."
+  }
+}
+
 variable "tags" {
   description = "Tags to apply to all resources"
   type        = map(string)
