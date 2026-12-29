@@ -6,7 +6,7 @@ provider "azurerm" {
   features {}
 
   # Since version 5 the provider registers nothing on its own.
-  resource_providers_to_register = ["Microsoft.ManagedIdentity", "Microsoft.Storage"]
+  resource_providers_to_register = ["Microsoft.Storage"]
 }
 
 provider "cloudflare" {}

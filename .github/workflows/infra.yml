@@ -38,5 +38,7 @@ jobs:
         run: terraform -chdir=infra fmt -check -recursive -diff
       - name: Validate with the locked providers
         run: |
-          terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
-          terraform -chdir=infra validate
+          for folder in infra infra/shared; do
+            terraform -chdir="$folder" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$folder" validate
+          done

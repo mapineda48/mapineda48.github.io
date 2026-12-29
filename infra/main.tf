@@ -19,7 +19,7 @@ resource "azurerm_resource_group" "main" {
 # -----------------------------------------------------------------------------
 # Storage account of the CDN
 # Only for what the CDN serves: the Worker holds a key, and a key opens its whole
-# account. The states of other repositories are in tfstate.tf.
+# account. What the demos store is in shared/.
 # - TLS 1.2 minimum (Azure requires 1.2+ starting Aug 2025)
 # - No public blob access allowed (blobs remain private)
 # - Versioning enabled for data protection

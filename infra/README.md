@@ -5,13 +5,13 @@ Terraform for everything behind `mapineda48.com`: DNS, CDN and the contact form 
 | File | What it manages |
 | --- | --- |
 | `main.tf` | Azure: resource group, and the storage account and container of the CDN |
-| `tfstate.tf` | Azure: where other repositories keep their Terraform state, and how GitHub Actions gets in |
 | `dns.tf` | Cloudflare zone, `www`, `cdn`, the email records (Resend, SPF and DMARC), and the redirect from the bare domain to `www` |
 | `zone.tf` | Zone settings for the names that Cloudflare proxies: always HTTPS, with HSTS, and TLS 1.2 or newer |
 | `budget.tf` | An email when Azure costs approach 5 dollars in a month. It warns, it does not stop anything |
 | `cloudflare_worker.tf` | The CDN Worker, its route and its cache |
 | `worker.js`, `www/` | The code of the CDN Worker and its error pages |
 | `test/` | Its tests |
+| [`shared/`](shared/README.md) | Apart, with its own state: the storage account that the demos share |
 
 ## The CDN hides the storage account
 
@@ -63,10 +63,10 @@ az storage account keys renew --key primary --account-name "$(terraform output -
 terraform apply
 ```
 
-**Destroy everything except the zone, the contact database and the states of other repositories.** The three have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar. The database is the audit of the contact form. Without the states, nobody could destroy with Terraform what those repositories created. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
+**Destroy everything except the zone and the contact database.** Both have `prevent_destroy`. Deleting the zone can change its name servers, and then the domain stops working until they are updated at the registrar. The database is the audit of the contact form. So a plain `terraform destroy` stops before deleting anything. Name everything else instead (in bash 4 or newer):
 
 ```bash
-mapfile -t targets < <(terraform state list | grep -vE '^(data\..*|cloudflare_zone\.main|neon_project\.contact)$|tfstate')
+mapfile -t targets < <(terraform state list | grep -vE '^(data\..*|cloudflare_zone\.main|neon_project\.contact)$')
 terraform destroy "${targets[@]/#/-target=}"
 ```
 
@@ -80,57 +80,9 @@ To create it all again, with new names, follow "From scratch" below: the contact
 ## Things to know
 
 - **The state holds secrets**, such as the storage key. It stays in its private container. A saved plan contains the state too, so never commit one.
-- **The state lives in its own storage account**, in a separate resource group that this code does not manage. Destroying what is here does not touch it.
+- **The state lives in its own storage account**, in a separate resource group that this code does not manage. Destroying what is here does not touch it, nor what is in `shared/`.
 - **Outputs carry no keys.** Ask Azure when you need one, for example with `az storage account keys list`.
 - **Upgrades are deliberate.** Versions are exact and the lock file has hashes for Linux, Windows and macOS. In December 2026 HashiCorp asked users to pause automated upgrades after an [incident in its CI](https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844), so these versions predate it.
-
-## States of other repositories
-
-Some repositories create short-lived machines from GitHub Actions. Their state lives in the private `tfstate` container of an account that is only for this, so that a later job can destroy them. Nobody gets in with a key, only with an identity that has a role. Old versions stay for 90 days and deleted states for 30.
-
-To let a repository in:
-
-1. Add it to `tfstate_repositories` in `variables.tf`, with the prefix that the variable asks for, and apply. The identity reaches this container and nothing else in Azure. All the repositories share it, so each one can read the states of the others.
-2. In that repository, create an environment called `tfstate`, limited to its main branch, with three secrets. They are not credentials, but its logs may be public.
-
-   ```bash
-   repo="mapineda48/<name>"
-   terraform output -raw tfstate_client_id | gh secret set AZURE_CLIENT_ID --env tfstate --repo "$repo"
-   terraform output -raw tfstate_storage_account_name | gh secret set TFSTATE_ACCOUNT --env tfstate --repo "$repo"
-   az account show --query tenantId -o tsv | gh secret set AZURE_TENANT_ID --env tfstate --repo "$repo"
-   ```
-
-3. Give it this backend, with a key of its own:
-
-   ```hcl
-   terraform {
-     backend "azurerm" {
-       container_name   = "tfstate"
-       key              = "<repository>/<stack>.tfstate"
-       use_azuread_auth = true
-     }
-   }
-   ```
-
-   and a job that signs in with it:
-
-   ```yaml
-   environment: tfstate
-   permissions:
-     contents: read
-     id-token: write
-   concurrency: # Two jobs at once would fight for the lock
-     group: terraform
-     cancel-in-progress: false
-   env:
-     ARM_USE_OIDC: "true"
-     ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-     ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-   steps:
-     - run: terraform init -backend-config="storage_account_name=${{ secrets.TFSTATE_ACCOUNT }}"
-   ```
-
-If a job dies and leaves the state locked, `terraform force-unlock <id>` opens it. From a computer, `az login` is enough: whoever applied this folder has access.
 
 ## Contact form
 

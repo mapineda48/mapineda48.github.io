@@ -59,16 +59,3 @@ output "cdn_example_url" {
   description = "Example URL to test CDN access to public container"
   value       = "https://cdn.${var.cloudflare_zone_name}/public/<blob-name>"
 }
-
-# Terraform states of other repositories
-output "tfstate_storage_account_name" {
-  description = "Account with the Terraform states of other repositories"
-  value       = azurerm_storage_account.tfstate.name
-  sensitive   = true
-}
-
-output "tfstate_client_id" {
-  description = "Client ID that GitHub Actions uses to reach those states"
-  value       = azurerm_user_assigned_identity.tfstate.client_id
-  sensitive   = true
-}
