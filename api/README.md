@@ -1,8 +1,8 @@
-# Contact API
+# Contact form
 
-The Azure Function behind the contact form. The gateway in Cloudflare calls it with a shared secret. Anyone who learns its hostname can reach it too, but a request without the secret only gets an empty 404. For each message it:
+The Cloudflare Worker behind the contact form, on `https://api.mapineda48.com/contact`, and its database. For each message it:
 
-1. validates everything again,
+1. checks the origin, the size, the rate, the fields and the Turnstile token, in that order,
 2. applies the limits below,
 3. stores the message in Neon, as an audit,
 4. sends it by email with Resend, in plain text,
@@ -16,11 +16,13 @@ The Azure Function behind the contact form. The gateway in Cloudflare calls it w
 
 A visitor is an IPv4 address or an IPv6 /64, because one connection usually has all of it. The audit keeps the full address. Days start at midnight UTC.
 
-Messages are deleted from the database after 3 months. A second function, `purge`, runs every day and calls `purge_old_contacts()`, where that limit is set. The emails, in the inbox and in Resend, are not affected.
+Messages are deleted from the database after 3 months. The Worker runs every day at 08:00 UTC and calls `purge_old_contacts()`, where that limit is set. The emails, in the inbox and in Resend, are not affected.
 
-If the database is down the email is still sent, but at most 20 a day, counted in memory by each instance. After that the answer is 502. If the email fails the answer is 502 and the message stays in the audit. Logs only have the message id and the outcome.
+If the email fails the answer is 502 and the message stays in the audit. If the database is down the email is still sent, but only one a minute, and after that the answer is 502. That limit is weak: Cloudflare counts it approximately and in each of its locations on its own, so a flood from many places can send more. The final ceiling is the quota of the Resend account.
 
-`src/contact.ts` has the whole flow. `src/index.ts` only connects it to Azure, Neon and Resend.
+Answers are constant, and logs only have the message id and the outcome. The tests check that nothing private is in them.
+
+`src/worker.js` answers the requests and `src/contact.js` stores and sends. It is plain JavaScript without dependencies or a build: what runs is what is in git.
 
 ## Development
 
@@ -28,19 +30,12 @@ Node 26 and pnpm. This folder has its own lock file and version of pnpm: install
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm build
 pnpm test
 ```
 
-To run it locally, copy `local.settings.json.example` to `local.settings.json`, which git ignores, and use `func start` from Azure Functions Core Tools. The daily `purge` is off there, because timers need a storage account.
-
-`FUNCTIONS_REQUEST_BODY_SIZE_LIMIT` has to be an app setting in Azure too: `host.json` has no option for it. The code refuses anything over 64 KB either way.
-
 ## Deployment
 
-A push to `main` that touches this folder runs [`api.yml`](../.github/workflows/api.yml). It needs an environment called `contact-api`, limited to `main`, with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `FUNCTION_APP_NAME`. Migrations are not part of it: apply them first.
-
-The package is a zip with the production dependencies. The links that pnpm normally makes in `node_modules` would break there, so `pnpm-workspace.yaml` asks for real files (`nodeLinker: hoisted`), and the workflow checks that the package loads on its own before it can be deployed.
+**A push does not deploy this folder.** Terraform uploads `src/`, so a change goes live when a person runs `terraform apply` in [`infra/`](../infra/README.md#contact-form). If it needs a migration, apply that first.
 
 ## Migrations
 
@@ -52,13 +47,13 @@ DATABASE_URL_OWNER='<direct URI of the owner role, not the pooled one>' pnpm mig
 
 ## The password of `app_writer`
 
-The function connects as `app_writer`, which can add rows but not read messages, change them or delete them. The only exception is `purge_old_contacts()`, which it can run but not aim at anything. The migration creates it without permission to log in and with a random password that nobody sees. The real one never goes through git or SQL:
+The Worker connects as `app_writer`, which can add rows but not read messages, change them or delete them. The only exception is `purge_old_contacts()`, which it can run but not aim at anything. The migration creates it without permission to log in and with a random password that nobody sees. The real one never goes through git or SQL:
 
 1. `neon roles reset-password app_writer` creates and prints it.
-2. Save the connection string with that password in Key Vault, as the secret behind `DATABASE_URL`.
+2. [Load](../infra/README.md#the-two-secrets) the connection string with that password as `DATABASE_URL`.
 3. As the same owner role that ran the migration: `ALTER ROLE app_writer LOGIN;`
 
-To change the password later, repeat steps 1 and 2 and restart the app, which keeps the old value for a while.
+To change the password later, repeat steps 1 and 2.
 
 ## Reading the audit
 

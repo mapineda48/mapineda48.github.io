@@ -1,8 +1,9 @@
 # -----------------------------------------------------------------------------
 # Budget alert for the whole subscription
-# It only sends emails: Azure stops nothing when the budget runs out. What limits
-# the bill is each resource, such as the single instance of the Function.
+# It only sends emails: Azure stops nothing when the budget runs out.
 # -----------------------------------------------------------------------------
+data "azurerm_client_config" "current" {}
+
 resource "azurerm_consumption_budget_subscription" "monthly" {
   name            = "monthly"
   subscription_id = "/subscriptions/${data.azurerm_client_config.current.subscription_id}"

@@ -1,0 +1,2 @@
+# Terraform uploads src/ as it is: with CRLF the plan would change from one computer to another.
+* text=auto eol=lf

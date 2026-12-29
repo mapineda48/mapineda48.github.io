@@ -5,19 +5,8 @@
 provider "azurerm" {
   features {}
 
-  # Since version 5 the provider registers nothing on its own. These are the
-  # services that the contact form uses, spelled exactly as Azure lists them.
-  # Flex Consumption can hang on creation without Microsoft.App:
-  # https://github.com/hashicorp/terraform-provider-azurerm/issues/30397
-  resource_providers_to_register = [
-    "Microsoft.App",
-    "Microsoft.KeyVault",
-    "Microsoft.ManagedIdentity",
-    "Microsoft.OperationalInsights",
-    "Microsoft.Storage",
-    "Microsoft.Web",
-    "microsoft.insights",
-  ]
+  # Since version 5 the provider registers nothing on its own.
+  resource_providers_to_register = ["Microsoft.ManagedIdentity", "Microsoft.Storage"]
 }
 
 provider "cloudflare" {}
