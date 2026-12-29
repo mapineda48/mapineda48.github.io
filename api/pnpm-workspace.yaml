@@ -3,5 +3,3 @@ ignoreScripts: true
 saveExact: true
 # In minutes: 14 days. A malicious version is usually found and removed before that.
 minimumReleaseAge: 20160
-# Real files in node_modules instead of links, which would break in the deployed zip.
-nodeLinker: hoisted

@@ -5,18 +5,16 @@ Personal site of Miguel Pineda, full-stack software engineer: [www.mapineda48.co
 | Folder | What it has |
 | --- | --- |
 | [`web/`](web/README.md) | The site, made with Astro |
-| [`api/`](api/README.md) | The Azure Function behind the contact form |
-| [`infra/`](infra/README.md) | Terraform for DNS, CDN, storage and what the contact form needs: its gateway, the Function app and the database |
+| [`api/`](api/README.md) | The Worker behind the contact form, and its database |
+| [`infra/`](infra/README.md) | Terraform for DNS, CDN, storage and what the contact form needs |
 
 Each folder stands alone: `web/` and `api/` have their own dependencies and lock file, and there is nothing to install at the root.
 
 ## Deployment
 
-A push to `main` deploys what it touches:
+A push to `main` that touches `web/` deploys it to GitHub Pages, with [`deploy.yml`](.github/workflows/deploy.yml).
 
-- `web/` goes to GitHub Pages, with [`deploy.yml`](.github/workflows/deploy.yml).
-- `api/` goes to Azure, with [`api.yml`](.github/workflows/api.yml).
-- `infra/` is only checked, with [`infra.yml`](.github/workflows/infra.yml). A person applies it with Terraform.
+`api/` and `infra/` are only checked, with [`api.yml`](.github/workflows/api.yml) and [`infra.yml`](.github/workflows/infra.yml). A person applies both with Terraform.
 
 ## License
 

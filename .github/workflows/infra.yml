@@ -3,11 +3,12 @@ name: Check infrastructure
 # Static checks only. This repository is public and so are its logs: no
 # credentials, no state and no "terraform plan" here.
 on:
+  # Terraform reads the Worker of the contact form from api/src.
   pull_request:
-    paths: [ "infra/**", ".github/workflows/infra.yml" ]
+    paths: [ "infra/**", "api/src/**", ".github/workflows/infra.yml" ]
   push:
     branches: [ main ]
-    paths: [ "infra/**", ".github/workflows/infra.yml" ]
+    paths: [ "infra/**", "api/src/**", ".github/workflows/infra.yml" ]
 
 permissions:
   contents: read
@@ -27,8 +28,6 @@ jobs:
           persist-credentials: false
       - name: Test the Worker
         run: node --test --import ./infra/test/html-modules.mjs infra/test/worker.test.mjs
-      - name: Test the contact gateway
-        run: node --test infra/test/contact-gateway.test.mjs
       - name: Install Terraform, pinned by hash
         run: |
           curl -fsSLo "$RUNNER_TEMP/terraform.zip" "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
@@ -39,5 +38,7 @@ jobs:
         run: terraform -chdir=infra fmt -check -recursive -diff
       - name: Validate with the locked providers
         run: |
-          terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
-          terraform -chdir=infra validate
+          for folder in infra infra/shared; do
+            terraform -chdir="$folder" init -backend=false -input=false -lockfile=readonly
+            terraform -chdir="$folder" validate
+          done
